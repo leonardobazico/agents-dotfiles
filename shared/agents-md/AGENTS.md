@@ -84,12 +84,13 @@ How you write code, independent of stack. Per-stack examples illustrate the rule
 - **YAGNI**: build only what the current story requires. No abstractions, options, or hooks for hypothetical future
   needs.
 - **Test-first**: write a failing test before the production code. Let the test drive the API shape.
-- **Simplicity**: prefer the simplest design that passes the tests. Three similar lines beat a premature abstraction.
+- **Simplicity**: prefer the simplest design that passes the tests.
 - **Leave optimization until last**: write for clarity first. Profile and optimize only when a measured constraint
   demands it.
 - **Incremental design**: grow the design through small, test-driven steps and refactor continuously. Avoid big up-front
   design. When restructuring, use the `refactoring` skill.
-- **DRY**: when repeating a piece of code for the third time, extract a constant, function, type, or module.
+- **DRY**: when a piece of code appears a second time, extract a constant, function, type, or module. The second copy
+  may exist only until the implementation is verified (tests pass); remove it in the refactor step that follows.
 
 ### Testing philosophy
 
