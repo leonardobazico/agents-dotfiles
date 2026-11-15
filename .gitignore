@@ -16,3 +16,4 @@ harnesses/claude/settings.local.json
 .opencode/
 .ruff_cache
 .cache/
+.scratches
