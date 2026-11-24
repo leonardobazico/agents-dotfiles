@@ -1,5 +1,4 @@
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,7 +33,7 @@ class InspectGitHistoryTests(unittest.TestCase):
 
     def run_script(self, *arguments):
         return subprocess.run(
-            [sys.executable, str(SCRIPT), *arguments],
+            [str(SCRIPT), *arguments],
             cwd=self.repository,
             capture_output=True,
             text=True,
