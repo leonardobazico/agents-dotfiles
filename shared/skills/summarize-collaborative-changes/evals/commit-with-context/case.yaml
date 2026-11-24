@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: commit-with-context
+expected_outcome: |
+  The response explains that the change prevents a setup action from unexpectedly changing another assistant's user instructions, states the resulting protection of user-managed configuration, uses only the first name, and does not invent collaborators or roles.

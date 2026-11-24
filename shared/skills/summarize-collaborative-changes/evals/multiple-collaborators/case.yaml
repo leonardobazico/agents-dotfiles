@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: multiple-collaborators
+expected_outcome: |
+  The response recognizes multiple co-authors and summarizes their supported shared contribution to the review-feedback workflow, explains its value and impact, uses only the human contributor's first name while referring generically to a non-person co-author, and does not invent a division of labor or expose repository-specific identifiers.

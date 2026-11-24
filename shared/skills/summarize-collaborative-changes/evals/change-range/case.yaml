@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: change-range
+expected_outcome: |
+  The response inspects the supplied change range, explains the unwanted configuration side effect and how the change prevents it, uses first names only, omits repository-specific identifiers and PII, and does not invent collaborators.

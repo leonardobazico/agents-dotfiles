@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: find-related-work
+expected_outcome: |
+  The response searches the available history for the relevant setup change, explains its motivation and impact, uses only the contributor's first name, does not invent collaborators, and omits repository-specific identifiers and PII.
