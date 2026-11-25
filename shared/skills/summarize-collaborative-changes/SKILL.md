@@ -11,7 +11,8 @@ impact it had. Keep it understandable outside the source repository.
 ## Workflow
 
 1. **Establish scope.** For a commit or range, run the bundled `scripts/inspect_git_history.py --scope <ref>` from the
-   target repository. For a topic or a request to find related work, run
+   target repository. A commit prints its full patch; a range prints only messages and file stats, so inspect the
+   commits that matter with `--scope <commit>`. For a topic or a request to find related work, run
    `scripts/inspect_git_history.py --search <term>...`, which lists commits whose messages contain every term. Use
    single words a commit message would likely contain; if nothing matches, retry with fewer or different words. Then
    inspect likely candidates with `--scope`. Resolve the script relative to this `SKILL.md`. If several candidates

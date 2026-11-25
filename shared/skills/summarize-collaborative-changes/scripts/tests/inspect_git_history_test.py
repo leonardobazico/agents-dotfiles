@@ -71,15 +71,26 @@ class InspectGitHistoryTests(unittest.TestCase):
         self.assertIn("not an option", result.stderr)
         self.assertFalse((self.repository / "leak.txt").exists())
 
-    def test_scope_range_prints_changes_in_range(self):
+    def test_scope_range_prints_messages_and_stats_without_patch(self):
         second_commit = self.commit("add second file", "second.txt", "second line\n")
 
         result = self.run_script("--scope", f"{self.first_commit}..{second_commit}")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("add second file", result.stdout)
-        self.assertIn("second line", result.stdout)
+        self.assertIn("second.txt", result.stdout)
+        self.assertNotIn("second line", result.stdout)
         self.assertNotIn("initial", result.stdout)
+
+    def test_scope_range_with_patch_prints_changes(self):
+        second_commit = self.commit("add second file", "second.txt", "second line\n")
+
+        result = self.run_script(
+            "--scope", f"{self.first_commit}..{second_commit}", "--patch"
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("second line", result.stdout)
 
     def test_scope_empty_range_returns_error(self):
         result = self.run_script("--scope", "HEAD..HEAD")
