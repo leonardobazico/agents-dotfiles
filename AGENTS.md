@@ -102,7 +102,9 @@ findings without fixing them. `editorconfig-checker` runs last over every text f
 left behind, including heredoc bodies, which `shfmt` never touches.
 
 Two local hooks run the test suites: `shared/skills/count-tokens/scripts/run_tests.sh` (Python) and
-`scripts/run_tests.sh` (shell and Python repository script tests).
+`scripts/run_tests.sh` (shell and Python tests for repository scripts, tools, and skill scripts). A skill whose tests
+use only the standard library puts `*_test.py` files in `scripts/tests/` and `scripts/run_tests.sh` discovers them. A
+skill that needs third-party packages gets its own runner and hook, as `count-tokens` does.
 
 A third local hook, ordered first so its coaching precedes the raw linter output, runs `habit-hooks --since HEAD`, which
 checks the uncommitted work (staged, unstaged, and untracked) for structural smells such as oversized functions and
