@@ -25,10 +25,11 @@ class InspectGitHistoryTests(unittest.TestCase):
             text=True,
         ).stdout.strip()
 
-    def commit(self, subject, filename, content):
+    def commit(self, subject, filename, content, *trailers):
         (self.repository / filename).write_text(content, encoding="utf-8")
         self.run_git("add", filename)
-        self.run_git("commit", "--quiet", "-m", subject)
+        trailer_options = [option for t in trailers for option in ("--trailer", t)]
+        self.run_git("commit", "--quiet", "-m", subject, *trailer_options)
         return self.run_git("rev-parse", "HEAD")
 
     def run_script(self, *arguments):
@@ -49,6 +50,26 @@ class InspectGitHistoryTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("protect instructions", result.stdout)
         self.assertIn("keep user text", result.stdout)
+
+    def test_scope_commit_prints_co_author_trailer(self):
+        commit = self.commit(
+            "pair on instructions",
+            "instructions.txt",
+            "shared work\n",
+            "Co-authored-by: Example Pair <pair@example.invalid>",
+        )
+
+        result = self.run_script("--scope", commit)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Co-authored-by: Example Pair", result.stdout)
+
+    def test_scope_option_is_rejected(self):
+        result = self.run_script("--scope=--output=leak.txt")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not an option", result.stderr)
+        self.assertFalse((self.repository / "leak.txt").exists())
 
     def test_scope_range_prints_changes_in_range(self):
         second_commit = self.commit("add second file", "second.txt", "second line\n")
