@@ -81,6 +81,12 @@ class InspectGitHistoryTests(unittest.TestCase):
         self.assertIn("second line", result.stdout)
         self.assertNotIn("initial", result.stdout)
 
+    def test_scope_empty_range_returns_error(self):
+        result = self.run_script("--scope", "HEAD..HEAD")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no commits found in scope: HEAD..HEAD", result.stderr)
+
     def test_search_finds_matching_commit_message(self):
         self.commit("protect user instructions", "instructions.txt", "safe\n")
 

@@ -30,46 +30,44 @@ def run_git(arguments: list[str]) -> str:
     return result.stdout
 
 
-def inspect_scope(scope: str) -> str:
-    if scope.startswith("-"):
-        raise GitCommandError("scope must be a commit or revision range, not an option")
-
-    if ".." in scope:
-        try:
-            validated_scope = run_git(["rev-list", "--max-count=1", scope])
-        except GitCommandError as error:
-            raise GitCommandError(
-                f"invalid revision range '{scope}': {error}"
-            ) from error
-        if not validated_scope.strip():
-            raise GitCommandError(f"no commits found in scope: {scope}")
-        return run_git(
-            [
-                "log",
-                "--no-ext-diff",
-                "--no-renames",
-                "--format=fuller",
-                "--stat",
-                "--patch",
-                scope,
-            ]
-        )
-
-    try:
-        commit = run_git(["rev-parse", "--verify", "--quiet", f"{scope}^{{commit}}"])
-    except GitCommandError as error:
-        raise GitCommandError(f"invalid commit scope '{scope}': {error}") from error
+def show_changes(command: str, revision: str) -> str:
     return run_git(
         [
-            "show",
+            command,
             "--no-ext-diff",
             "--no-renames",
             "--format=fuller",
             "--stat",
             "--patch",
-            commit.strip(),
+            revision,
         ]
     )
+
+
+def inspect_range(scope: str) -> str:
+    try:
+        validated_scope = run_git(["rev-list", "--max-count=1", scope])
+    except GitCommandError as error:
+        raise GitCommandError(f"invalid revision range '{scope}': {error}") from error
+    if not validated_scope.strip():
+        raise GitCommandError(f"no commits found in scope: {scope}")
+    return show_changes("log", scope)
+
+
+def inspect_commit(scope: str) -> str:
+    try:
+        commit = run_git(["rev-parse", "--verify", "--quiet", f"{scope}^{{commit}}"])
+    except GitCommandError as error:
+        raise GitCommandError(f"invalid commit scope '{scope}': {error}") from error
+    return show_changes("show", commit.strip())
+
+
+def inspect_scope(scope: str) -> str:
+    if scope.startswith("-"):
+        raise GitCommandError("scope must be a commit or revision range, not an option")
+    if ".." in scope:
+        return inspect_range(scope)
+    return inspect_commit(scope)
 
 
 def search_history(terms: list[str]) -> str:
