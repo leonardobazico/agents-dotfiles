@@ -58,7 +58,7 @@ def inspect_commit(scope: str) -> str:
     try:
         commit = run_git(["rev-parse", "--verify", "--quiet", f"{scope}^{{commit}}"])
     except GitCommandError as error:
-        raise GitCommandError(f"invalid commit scope '{scope}': {error}") from error
+        raise GitCommandError(f"'{scope}' is not a commit") from error
     return show_changes("show", commit.strip())
 
 

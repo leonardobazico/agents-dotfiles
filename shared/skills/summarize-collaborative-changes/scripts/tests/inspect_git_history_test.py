@@ -115,7 +115,7 @@ class InspectGitHistoryTests(unittest.TestCase):
         result = self.run_script("--scope", "missing-commit")
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("missing-commit", result.stderr)
+        self.assertIn("'missing-commit' is not a commit", result.stderr)
 
 
 if __name__ == "__main__":
