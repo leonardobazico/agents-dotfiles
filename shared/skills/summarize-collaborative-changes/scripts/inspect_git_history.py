@@ -72,22 +72,24 @@ def inspect_scope(scope: str) -> str:
     )
 
 
-def search_history(query: str) -> str:
-    if not query.strip():
+def search_history(terms: list[str]) -> str:
+    if not any(term.strip() for term in terms):
         raise GitCommandError("search terms cannot be empty")
 
+    grep_options = [f"--grep={term}" for term in terms]
     results = run_git(
         [
             "log",
             "--all",
             "--regexp-ignore-case",
+            "--all-match",
             "--max-count=20",
-            f"--grep={query}",
+            *grep_options,
             "--format=fuller",
             "--stat",
         ]
     )
-    return results or f"No commits matched: {query}\n"
+    return results or f"No commits matched: {' '.join(terms)}\n"
 
 
 def parse_arguments(arguments: list[str]) -> argparse.Namespace:
@@ -95,7 +97,9 @@ def parse_arguments(arguments: list[str]) -> argparse.Namespace:
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--scope", help="commit reference or Git revision range")
     scope.add_argument(
-        "--search", help="case-insensitive phrase to search in commit messages"
+        "--search",
+        nargs="+",
+        help="case-insensitive terms that must all appear in a commit message",
     )
     return parser.parse_args(arguments)
 

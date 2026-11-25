@@ -12,9 +12,11 @@ impact it had. Keep it understandable outside the source repository.
 
 1. **Establish scope.** For a commit or range, run the bundled `scripts/inspect_git_history.py --scope <ref>` from the
    target repository. For a topic or a request to find related work, run
-   `scripts/inspect_git_history.py --search <terms>`, then inspect likely candidates with `--scope`. Resolve the script
-   relative to this `SKILL.md`. If several candidates remain plausible, ask the user to choose. If there is no usable
-   scope and no request to search, ask which change to cover before drafting.
+   `scripts/inspect_git_history.py --search <term>...`, which lists commits whose messages contain every term. Use
+   single words a commit message would likely contain; if nothing matches, retry with fewer or different words. Then
+   inspect likely candidates with `--scope`. Resolve the script relative to this `SKILL.md`. If several candidates
+   remain plausible, ask the user to choose. If there is no usable scope and no request to search, ask which change to
+   cover before drafting.
 2. **Gather evidence.** Inspect the relevant commit messages, author/co-author metadata, and the change itself. Use
    context supplied by the user to understand the motivation. Check tests or documentation when they clarify intent or
    impact.

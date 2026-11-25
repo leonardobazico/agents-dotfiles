@@ -89,6 +89,22 @@ class InspectGitHistoryTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("protect user instructions", result.stdout)
 
+    def test_search_matches_commit_containing_every_term_in_any_order(self):
+        self.commit("keep setup from editing user instructions", "setup.txt", "x\n")
+
+        result = self.run_script("--search", "instructions", "setup")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("keep setup from editing user instructions", result.stdout)
+
+    def test_search_skips_commit_missing_one_term(self):
+        self.commit("keep setup quiet", "setup.txt", "x\n")
+
+        result = self.run_script("--search", "setup", "instructions")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("No commits matched", result.stdout)
+
     def test_invalid_scope_returns_actionable_error(self):
         result = self.run_script("--scope", "missing-commit")
 
