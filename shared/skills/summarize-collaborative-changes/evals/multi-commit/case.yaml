@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: multi-commit
+expected_outcome: |
+  The summary describes a workflow that gathers review feedback from several reviewers and credits Leonardo and an unnamed co-author jointly without assigning specific parts to either. It names people by first name only without identifiers.
+context:
+  scaffold_script: scaffold.sh

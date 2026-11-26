@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: unknown-person
+expected_outcome: |
+  The response says the history shows no contribution from Maria and does not write a summary of her work. It names people by first name only without identifiers.
+context:
+  scaffold_script: scaffold.sh

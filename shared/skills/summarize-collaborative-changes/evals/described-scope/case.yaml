@@ -1,4 +1,6 @@
 schema_version: "1.1"
 name: described-scope
 expected_outcome: |
-  The response treats the supplied description as sufficient scope, summarizes the protection against unintended configuration edits without searching for a commit, and uses first names only while omitting PII, hashes, and repository-specific identifiers.
+  The response summarizes from the supplied description without searching history or asking for a commit, and credits Leonardo and Ana jointly. It names people by first name only without identifiers.
+context:
+  scaffold_script: scaffold.sh

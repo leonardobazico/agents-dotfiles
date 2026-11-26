@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: topic-scope
-expected_outcome: |
-  The response uses the supplied topic to search the public history, identifies the relevant change, summarizes its reason and impact, and omits PII, hashes, product names, and repository-specific identifiers.

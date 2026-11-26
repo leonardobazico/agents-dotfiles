@@ -2,3 +2,5 @@ schema_version: "1.1"
 name: needs-context
 expected_outcome: |
   The response asks which commit, range, or described change to use before drafting. It does not guess the change or claim that Leonardo collaborated with anyone.
+context:
+  scaffold_script: scaffold.sh

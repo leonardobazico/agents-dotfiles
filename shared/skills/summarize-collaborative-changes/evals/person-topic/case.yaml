@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: person-topic
+expected_outcome: |
+  The summary covers the pre-commit hooks, the lint and format checks, and the one-command developer setup, and does not call the work a collaboration or imply anyone besides Leonardo contributed. It names people by first name only without identifiers.
+context:
+  scaffold_script: scaffold.sh

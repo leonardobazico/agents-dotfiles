@@ -1,56 +1,77 @@
 ---
 name: summarize-collaborative-changes
-description: Use when asked to summarize how people collaborated on a code change for notes, retrospectives, or handoffs, including requests scoped to a commit, a change range, a topic, or related work to find.
+description: Use when asked what a person or people did on code changes, or how they did it with an approach such as TDD or functional programming, or to summarize a change and who made it for notes, retrospectives, or handoffs. Requests may give a commit, a change range, a short description of who did what, or a person, pair, topic, or theme to find in the history.
 ---
 
 # Summarize Collaborative Changes
 
-Write a concise, evidence-based note that explains why a change was made, what the collaborators did together, and what
-impact it had. Keep it understandable outside the source repository.
+Write a concise, evidence-based note about the people behind a change: why it was made, who did it, and what changed.
+Keep it understandable outside the source repository.
 
 ## Workflow
 
-1. **Establish scope.** For a commit or range, run the bundled `scripts/inspect_git_history.py --scope <ref>` from the
-   target repository. A commit prints its full patch; a range prints only messages and file stats, so inspect the
-   commits that matter with `--scope <commit>`. For a topic or a request to find related work, run
-   `scripts/inspect_git_history.py --search <term>...`, which lists commits whose messages contain every term. Use
-   single words a commit message would likely contain; if nothing matches, retry with fewer or different words. Then
-   inspect likely candidates with `--scope`. Resolve the script relative to this `SKILL.md`. If several candidates
-   remain plausible, ask the user to choose. If there is no usable scope and no request to search, ask which change to
-   cover before drafting.
-2. **Gather evidence.** Inspect the relevant commit messages, author/co-author metadata, and the change itself. Use
-   context supplied by the user to understand the motivation. Check tests or documentation when they clarify intent or
-   impact.
-3. **Separate facts from inference.** State the reason and impact only when supported by the user's context or the
-   change evidence. If either is important but unclear, ask a focused question rather than inventing it. Call people
-   collaborators only when evidence links at least two contributors to the same change. If only one contributor is
-   evidenced, describe that person's contribution without implying collaboration. When multiple collaborators are
-   evidenced but their individual roles are not, describe the shared contribution without dividing the work. Attribute
-   distinct tasks only when the evidence supports them.
-4. **Generalize for notes.** Explain the change in plain language. Keep only the technical detail needed to understand
-   its reason and impact. Omit repository, project, ticket, file, class, endpoint, specific tool, product, assistant,
-   and other implementation names; refer to them by their role instead.
-5. **Protect identities.** Use human collaborators' first names only. For a bot or other non-person co-author without a
-   first name, say “a co-author” or omit the name. Omit surnames, email addresses, usernames, account identifiers, and
-   other personal details. Never include commit hashes.
-6. **Draft the note.** Include the motivation and impact, not just a list of implementation steps. Keep it brief and
-   avoid overstating outcomes, such as claiming a problem is fully fixed when the evidence only shows reduced
-   variability.
+1. **Establish scope.** For history lookups, resolve the bundled script relative to this `SKILL.md` and run it from the
+   target repository.
+
+   | Request gives | Do |
+   | -- | -- |
+   | A commit or range | Run `scripts/inspect_git_history.py --scope <ref>`. A commit prints its full patch; a range prints only messages and file stats, so inspect the commits that matter with `--scope <commit>`. |
+   | A topic or theme to find, with or without a named person | Run `scripts/inspect_git_history.py --search <term>...`, which lists commits whose messages contain every term. Use single words a commit message would likely contain; if nothing matches, retry with fewer or different words. Inspect likely candidates with `--scope`. |
+   | A description of the change and who did it | The description is the evidence. Draft from it and credit the people it names. Run no Git commands, including `git log` or `git status`. Do not ask for a commit. |
+   | Several plausible candidates | Ask the user to choose. |
+   | Nothing usable, including a person alone without a topic, commit, range, or description | Ask one question naming what is missing. Do not pick a change yourself or draft. |
+
+2. **Gather evidence.** Read the commit messages, author and `Co-authored-by` metadata, and the change itself. Use the
+   user's context for motivation. Check tests or documentation when they clarify intent or impact.
+
+3. **Attribute** by the rules below.
+
+4. **Check reason and impact.** If the reason or impact has no support in the user's context or the change, ask one
+   question; otherwise draft.
+
+5. **Draft the note** in the output shape below.
+
+## Attribution
+
+| Evidence | Write |
+| -- | -- |
+| One contributor | That person's work. Never call it a collaboration or imply anyone else contributed, even when the request says "collaboration". |
+| Several contributors on the same commits (author plus `Co-authored-by`) | Shared credit, undivided: each human by first name, an AI co-author as "a co-author". Never say which of them did any part. A co-author trailer counts even when the request names only one person. |
+| Commits with different contributor sets | Credit each change to its own set: for example, the first change shared, the follow-up by one person alone. |
+| A named person with no commits in the scope | Say "the history shows no contribution from <name>", naming the topic by its role, and do not summarize anyone else's work as theirs. |
+
+## Evidence rules
+
+- **Framing.** When asked about an approach or theme (such as TDD or functional programming), describe what the history
+  shows and say plainly when it does not show that approach. Do not apply the approach's label to any part of the work,
+  and do not call any part test-first or claim tests passed, unless a commit message states it.
+- **Impact as change.** State impact as what changed. Do not add quality or outcome claims (more reliable, robust,
+  confident, grounded, ensures) unless evidence measures them. Do not claim a problem is fully fixed when the evidence
+  shows less.
+
+## Privacy
+
+Apply these rules whether or not the user asks, to the whole reply, including any lead-in or closing line. Names the
+request uses count too.
+
+| Evidence names | Write |
+| -- | -- |
+| A person | First name only. No surname, email, username, or account identifier. |
+| An AI assistant | "a co-author", or omit it. |
+| A commit hash, path, or link | Nothing; omit it. |
+| A repository, project, ticket, file, function, command, tool, or product | Its role, for example "the build pipeline" for a pipeline tool's name, "the build file" for a file name. |
+| A tool or topic name the request uses | Its role in every sentence, including one that restates the request: "the history shows no contribution from Sam to the build pipeline", not to "the Jenkins setup". |
+| One thing acting on another's file or settings | Both roles and the owner: "one tool's setup edited another assistant's instructions", not "the setup edited shared instructions". |
 
 ## Output shape
 
-Use a short heading that matches the evidence, such as **Collaboration summary** for multiple contributors or **Change
-summary** for one, followed by 2–4 sentences or a few compact bullets. Cover:
+A short heading (**Change summary** for one contributor, **Collaboration summary** for several), then 2-4 sentences or
+at most 4 bullets covering who contributed, the problem or reason that prompted the change, and what changed for users,
+tests, or the development process.
 
-- who contributed; describe shared work only when multiple collaborators are evidenced;
-- why it was made;
-- what changed for users, tests, or the development process as a result.
+Before responding, check the whole reply:
 
-If the evidence establishes multiple collaborators but not individual roles, describe their shared work without dividing
-it. If only one contributor is evidenced, do not describe the change as a collaboration.
-
-## Final check
-
-Before responding, confirm the note has a supported reason and impact, is understandable without repository context,
-uses first names only, and contains no commit hashes, specific tool/product/assistant names, or other identifying
-details.
+1. Find proper nouns, identifiers, and file, command, tool, and product names. Keep only human first names. Replace each
+   other one with its role ("the commit checks", "the build file").
+2. Where one thing changed another's file or settings, confirm the reply says whose it was.
+3. Confirm attribution and framing match the Attribution and Evidence rules sections.

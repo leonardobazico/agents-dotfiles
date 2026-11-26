@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: range-split
+expected_outcome: |
+  The summary credits the first change (a summarization workflow with guidance and evaluations) to Leonardo and an unnamed co-author jointly, and the follow-up fix to Leonardo alone. It states impact as what changed without unmeasured quality claims, and names people by first name only without identifiers.
+context:
+  scaffold_script: scaffold.sh

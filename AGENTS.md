@@ -120,6 +120,20 @@ Use `pre-commit autoupdate` when intentionally refreshing hook versions. Note th
 Run `habit-hooks` before reporting work done, and fix every finding it fails on. Snooze a finding only when the user
 agrees.
 
+## Skill Evals
+
+Run a skill's `evals/` cases through the repo scripts, not hand-built commands, so every run uses the same flags:
+
+- Claude: `scripts/run_claude_evals.py shared/skills/<skill> [--case <glob>] [--runs <n>]`. It defaults to
+  `--model sonnet`; other flags pass through to `claude plugin eval`.
+- Codex:
+  `scripts/run_codex_evals.py shared/skills/<skill>/evals --model <model> --repo <repo root> --gate-skill-loaded`. Codex
+  defaults to one run. For the baseline, replace `--gate-skill-loaded` with `--without-skill` so skill-use results stay
+  informational. Each Codex eval suite needs an `evals/history-revision` file containing the full commit hash to use for
+  its workspace.
+
+Iterate on one case with `--runs 1`; run the full suite with `--runs 3` only before committing a skill change.
+
 ## Adding a New Skill
 
 Invoke the `superpowers:writing-skills` skill first. It governs how a skill is written, edited, and verified before
