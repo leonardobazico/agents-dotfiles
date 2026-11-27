@@ -1,8 +1,8 @@
 {
-  "model": "opus",
   "env": {
     "CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL": "1"
   },
+  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
@@ -49,5 +49,6 @@
   "autoUpdatesChannel": "stable",
   "minimumVersion": "2.1.89",
   "theme": "light-daltonized",
+  "fileCheckpointingEnabled": true,
   "agentPushNotifEnabled": true
 }
