@@ -54,12 +54,14 @@ recursively. If all other CLIs subsequently fail, see `Execution` step 5 for the
 | CLI | Readonly Flag | Non-Interactive Flag | Add Directory Flag | Notes |
 | -- | -- | -- | -- | -- |
 | Claude | `--permission-mode plan` | `--print` | `--add-dir <dir>` | Native plan mode |
-| Gemini | `--approval-mode plan` | `--prompt` | `--include-directories` | Native plan mode |
+| Antigravity (`agy`) | `--settings '{"permissions":{"deny":["write_file(*)","command(*)"]}}'` | `--print <text>` | `--add-dir <dir>` | Prompt as arg; avoid `--mode plan` (see below) |
 | Codex | `--sandbox read-only` | `exec` | `--add-dir <dir>` | Sandboxed read-only |
 | Copilot | `--available-tools="grep,glob,view"` | `--prompt <text>` | `--add-dir <dir>` | Prompt as arg, see below |
 
-Copilot takes the prompt as a command-line argument (not stdin); use the temp-file pattern shown in `Prompt Passing` for
-long prompts.
+Antigravity (`agy`) and Copilot take the prompt as a command-line argument (not stdin); use the temp-file pattern shown
+in `Prompt Passing` for long prompts. Do not use `agy --mode plan`: in headless `--print` mode it can emit an
+`implementation_plan.md` instead of the review, and unconfigured `run_command` prompts abort headless runs with no
+output.
 
 ## Prompt Passing
 
@@ -71,10 +73,15 @@ Claude:
 echo "<PROMPT>" | claude --permission-mode plan --add-dir /path/to/repo --print
 ```
 
-Gemini:
+Antigravity (`agy`):
 
 ```bash
-echo "<PROMPT>" | gemini --approval-mode plan --include-directories /path/to/repo --prompt -
+PROMPT_FILE=$(mktemp)
+trap 'rm -f "$PROMPT_FILE"' EXIT
+cat <<'EOF' > "$PROMPT_FILE"
+<PROMPT>
+EOF
+agy --settings '{"permissions":{"deny":["write_file(*)","command(*)"]}}' --add-dir /path/to/repo --print "$(cat "$PROMPT_FILE")"
 ```
 
 Codex:
@@ -122,9 +129,9 @@ Present each CLI's feedback labeled by name:
 
 <claude's feedback>
 
-## Gemini
+## Antigravity
 
-<gemini's feedback>
+<antigravity's feedback>
 
 ## Codex
 
