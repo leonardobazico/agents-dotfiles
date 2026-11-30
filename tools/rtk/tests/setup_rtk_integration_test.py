@@ -30,16 +30,25 @@ class IntegrationTests(SetupRtkCase):
             self.assertEqual(
                 not bool(args), (self.root / ".config/opencode/plugins/rtk.ts").exists()
             )
+            self.assertEqual(
+                not bool(args),
+                (self.root / ".gemini/config/plugins/rtk/hooks.json").exists(),
+            )
 
     @unittest.skipUnless(REAL_RTK, "real rtk not installed")
     def test_real_rtk_install_leaves_claude_instructions_untouched(self):
         instructions = self.root / ".claude/CLAUDE.md"
         instructions.write_text("# user instructions\n")
+        antigravity_instructions = self.root / ".gemini/config/AGENTS.md"
+        antigravity_instructions.parent.mkdir(parents=True, exist_ok=True)
+        antigravity_instructions.write_text("# user instructions\n")
         result = self.run_setup(real=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("# user instructions\n", instructions.read_text())
+        self.assertEqual("# user instructions\n", antigravity_instructions.read_text())
         self.assertFalse((self.root / ".claude/RTK.md").exists())
         self.assertTrue((self.root / ".config/opencode/plugins/rtk.ts").exists())
+        self.assertTrue((self.root / ".gemini/config/plugins/rtk/hooks.json").exists())
 
 
 if __name__ == "__main__":

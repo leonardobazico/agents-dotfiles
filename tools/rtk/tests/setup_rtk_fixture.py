@@ -9,7 +9,7 @@ SETUP = pathlib.Path(__file__).resolve().parents[3] / "tools/rtk/setup-rtk.sh"
 REAL_RTK = shutil.which("rtk")
 STAMP = "20260930T120000Z"
 FAKE = """#!/usr/bin/env python3
-import os, pathlib, signal, sys
+import os, pathlib, shutil, signal, sys
 with open(os.environ['EVENT_LOG'], 'a') as log:
     log.write('rtk ' + ' '.join(sys.argv[1:]) + '\\n')
 root = pathlib.Path(os.environ['HOME'])
@@ -21,6 +21,16 @@ if '--opencode' in sys.argv:
     plugin = root / '.config/opencode/plugins/rtk.ts'
     plugin.parent.mkdir(parents=True, exist_ok=True)
     plugin.write_text('plugin')
+    sys.exit(0)
+if '--agent' in sys.argv and 'antigravity' in sys.argv:
+    plugin_dir = root / '.gemini/config/plugins/rtk'
+    if '--uninstall' in sys.argv:
+        shutil.rmtree(plugin_dir, ignore_errors=True)
+        sys.exit(0)
+    if mode == 'third-fail': sys.exit(25)
+    plugin = plugin_dir / 'hooks.json'
+    plugin.parent.mkdir(parents=True, exist_ok=True)
+    plugin.write_text('{}')
     sys.exit(0)
 backup.write_bytes(settings.read_bytes())
 if mode == 'collision':

@@ -125,7 +125,9 @@ trap 'interrupt_init TERM 143' TERM
 
 if [ "$mode" = "--uninstall" ]; then
   run_init --global --uninstall
+  run_init --global --agent antigravity --uninstall
 else
   run_init --global --hook-only --auto-patch --agent claude
   run_init --global --opencode --hook-only --auto-patch
+  run_init --global --agent antigravity --hook-only --auto-patch
 fi

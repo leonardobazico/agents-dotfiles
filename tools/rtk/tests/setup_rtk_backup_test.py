@@ -28,20 +28,25 @@ class BackupTests(SetupRtkCase):
         self.assertIn(str(self.snapshot), result.stdout + result.stderr)
 
     def test_init_failures_archive_and_preserve_status(self):
-        for mode, status in [("fail", 23), ("second-fail", 24)]:
+        for mode, status in [("fail", 23), ("second-fail", 24), ("third-fail", 25)]:
             with self.subTest(mode=mode):
                 self.backup.write_bytes(b"ORIGINAL")
                 result = self.run_setup(mode=mode)
                 self.assertEqual(status, result.returncode)
                 self.archived(result)
+                self.assertEqual(
+                    mode == "third-fail",
+                    (self.root / ".config/opencode/plugins/rtk.ts").exists(),
+                )
                 self.assertFalse(
-                    (self.root / ".config/opencode/plugins/rtk.ts").exists()
+                    (self.root / ".gemini/config/plugins/rtk/hooks.json").exists()
                 )
                 self.assertNotEqual(0, self.run_setup().returncode)
                 self.assertEqual(b"ORIGINAL", self.pre.read_bytes())
                 self.assertEqual(self.original, self.snapshot.read_bytes())
                 self.pre.unlink()
                 self.snapshot.unlink()
+                (self.root / ".config/opencode/plugins/rtk.ts").unlink(missing_ok=True)
 
     def test_preflight_refuses_file_and_dangling_link(self):
         for kind in ["file", "link"]:
@@ -112,6 +117,9 @@ class BackupTests(SetupRtkCase):
                     )
                     self.assertFalse(
                         (self.root / ".config/opencode/plugins/rtk.ts").exists()
+                    )
+                    self.assertFalse(
+                        (self.root / ".gemini/config/plugins/rtk/hooks.json").exists()
                     )
                 finally:
                     if ready.exists():

@@ -29,6 +29,7 @@ class PreflightTests(SetupRtkCase):
         events = self.event_log.read_text().splitlines()
         self.assertIn("brew install rtk", events)
         self.assertTrue((self.root / ".config/opencode/plugins/rtk.ts").exists())
+        self.assertTrue((self.root / ".gemini/config/plugins/rtk/hooks.json").exists())
 
     def test_non_homebrew_rtk_is_not_migrated_or_version_checked(self):
         self.env["BREW_INSTALLED"] = "0"
@@ -38,6 +39,7 @@ class PreflightTests(SetupRtkCase):
         self.assertFalse(any(event.startswith("brew upgrade ") for event in events))
         self.assertFalse(any(event.startswith("brew install ") for event in events))
         self.assertTrue((self.root / ".config/opencode/plugins/rtk.ts").exists())
+        self.assertTrue((self.root / ".gemini/config/plugins/rtk/hooks.json").exists())
 
     def test_brew_upgrade_failure_stops_before_init_or_settings_mutation(self):
         self.backup.write_bytes(b"ORIGINAL")

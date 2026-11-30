@@ -22,6 +22,13 @@ if [ "${PROBE_FAIL:-0}" != 0 ]; then
   exit "$PROBE_FAIL"
 fi
 case "$*" in
+  *--agent\ antigravity*--uninstall*)
+    rm -rf "$HOME/.gemini/config/plugins/rtk"
+    ;;
+  *--agent\ antigravity*)
+    mkdir -p "$HOME/.gemini/config/plugins/rtk"
+    printf '{}\n' > "$HOME/.gemini/config/plugins/rtk/hooks.json"
+    ;;
   *--opencode*)
     mkdir -p "$HOME/.config/opencode/plugins"
     printf 'plugin\n' > "$HOME/.config/opencode/plugins/rtk.ts"
@@ -75,8 +82,11 @@ has_owned_links() {
 
 new_case
 if run_make setup-rtk && has_owned_links &&
+  [ -f "$case_home/.gemini/config/plugins/rtk/hooks.json" ] &&
   run_make teardown-rtk && [ ! -e "$codex_target/hooks.json" ] &&
-  run_make setup-rtk && has_owned_links; then
+  [ ! -e "$case_home/.gemini/config/plugins/rtk/hooks.json" ] &&
+  run_make setup-rtk && has_owned_links &&
+  [ -f "$case_home/.gemini/config/plugins/rtk/hooks.json" ]; then
   pass "setup-teardown-setup manages only the Codex package"
 else
   fail "setup-teardown-setup manages only the Codex package"
@@ -139,7 +149,8 @@ new_case
 if run_make setup-rtk && has_owned_links && [ ! -e "$case_home/.codex" ] &&
   [ "$(cat "$work/unrelated-claude/settings.json")" = 'CLAUDE SENTINEL' ] &&
   [ "$(cat "$work/unrelated-opencode/opencode.json")" = 'OPENCODE SENTINEL' ] &&
-  [ -f "$case_home/.config/opencode/plugins/rtk.ts" ]; then
+  [ -f "$case_home/.config/opencode/plugins/rtk.ts" ] &&
+  [ -f "$case_home/.gemini/config/plugins/rtk/hooks.json" ]; then
   pass "Codex override leaves default Codex and unrelated sentinels unchanged"
 else
   fail "Codex override leaves default Codex and unrelated sentinels unchanged"
