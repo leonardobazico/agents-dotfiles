@@ -186,7 +186,7 @@ Reserve prose for judgment calls. Reference: `subagent-driven-development`'s `sc
 
 - `shared/agents-md/AGENTS.md` is the canonical source for installed default agent instructions.
 - `shared/agents-md/CLAUDE.md` is a symlink alias to `AGENTS.md`.
-- `make link-agents-md` stows this package to `~/.agents`, `~/.claude`, and `~/.codex`.
+- `make link-agents-md` stows this package to `~/.agents`, `~/.claude`, `~/.codex`, and `~/.gemini/config`.
 - `make unlink-agents-md` removes those symlinks.
 - `make relink-agents-md` refreshes those symlinks after edits.
 
@@ -284,16 +284,18 @@ Plugin state is imperative and machine-local, so stow cannot own it. One excepti
 
 ## Skills Distribution
 
-Skills are distributed to two paths via GNU Stow:
+Skills are distributed to three paths via GNU Stow:
 
-- **`~/.agents/skills/`**: Discovered by OpenCode, GitHub Copilot CLI, OpenAI Codex CLI, and Google Gemini CLI.
+- **`~/.agents/skills/`**: Discovered by OpenCode, GitHub Copilot CLI, and OpenAI Codex CLI.
 - **`~/.claude/skills/`**: Discovered by Claude Code (also by OpenCode and Copilot as a secondary path).
+- **`~/.gemini/config/skills/`**: Discovered by Antigravity.
 
 Each skill directory in `shared/skills/` becomes a symlink at the target paths. For example:
 
 ```
 ~/.agents/skills/ask-agents-for-feedback -> <repo>/shared/skills/ask-agents-for-feedback
 ~/.claude/skills/ask-agents-for-feedback -> <repo>/shared/skills/ask-agents-for-feedback
+~/.gemini/config/skills/ask-agents-for-feedback -> <repo>/shared/skills/ask-agents-for-feedback
 ```
 
 Templates in `templates/` are not stowed. Reference them by absolute path

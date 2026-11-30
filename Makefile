@@ -1,8 +1,8 @@
 SHARED_DIR  := $(CURDIR)/shared
 HARNESS_DIR := $(CURDIR)/harnesses
 
-AGENTS_MD_TARGETS := $(HOME)/.agents $(HOME)/.claude $(HOME)/.codex
-SKILLS_TARGETS    := $(HOME)/.agents/skills $(HOME)/.claude/skills
+AGENTS_MD_TARGETS := $(HOME)/.agents $(HOME)/.claude $(HOME)/.codex $(HOME)/.gemini/config
+SKILLS_TARGETS    := $(HOME)/.agents/skills $(HOME)/.claude/skills $(HOME)/.gemini/config/skills
 
 HARNESSES       := claude opencode
 TARGET_claude   := $(HOME)/.claude

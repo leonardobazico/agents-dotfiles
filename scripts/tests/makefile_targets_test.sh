@@ -123,6 +123,36 @@ else
   fail "setup-dev installs dependencies and the pre-commit hooks (got: $plan)"
 fi
 
+agy_home="$test_root/antigravity-home"
+mkdir -p "$agy_home"
+
+plan="$(HOME="$agy_home" make -C "$repo_root" -n link-agents-md 2>&1)"
+if printf '%s' "$plan" | grep -q -- "--target=$agy_home/.gemini/config "; then
+  pass "link-agents-md targets ~/.gemini/config by default"
+else
+  fail "link-agents-md targets ~/.gemini/config by default (got: $plan)"
+fi
+
+plan="$(HOME="$agy_home" make -C "$repo_root" -n link-skills 2>&1)"
+if printf '%s' "$plan" | grep -q -- "--target=$agy_home/.gemini/config/skills "; then
+  pass "link-skills targets ~/.gemini/config/skills by default"
+else
+  fail "link-skills targets ~/.gemini/config/skills by default (got: $plan)"
+fi
+
+if HOME="$agy_home" make -C "$repo_root" link-agents-md link-skills >/dev/null 2>&1 &&
+  [ -d "$agy_home/.gemini/config" ] &&
+  [ ! -L "$agy_home/.gemini/config" ] &&
+  [ -L "$agy_home/.gemini/config/AGENTS.md" ] &&
+  [ -L "$agy_home/.gemini/config/skills/count-tokens" ] &&
+  HOME="$agy_home" make -C "$repo_root" unlink-agents-md unlink-skills >/dev/null 2>&1 &&
+  [ ! -e "$agy_home/.gemini/config/AGENTS.md" ] &&
+  [ ! -e "$agy_home/.gemini/config/skills/count-tokens" ]; then
+  pass "default link/unlink stows and removes Antigravity AGENTS.md and skills without folding"
+else
+  fail "default link/unlink stows and removes Antigravity AGENTS.md and skills without folding"
+fi
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures failure(s)"
   exit 1
