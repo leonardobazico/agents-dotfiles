@@ -16,6 +16,7 @@ TARGET_rtk_codex := $(HOME)/.codex
 STOW_PACKAGE         := $(CURDIR)/scripts/stow-package.sh
 INSTALL_DEPENDENCIES := $(CURDIR)/scripts/install-dependencies.sh
 INSTALL_PLUGINS      := $(CURDIR)/scripts/install-plugins.sh
+SETUP_GIT_FOR_AGY    := $(CURDIR)/scripts/setup_git_for_agy.py
 
 # Each tool stows once per harness it targets. Flattening the two axes into
 # <tool>/<harness> pairs lets one foreach drive every tool recipe, and names the
@@ -32,6 +33,7 @@ TOOL_PAIRS = $(foreach t,$(TOOLS),$(if $(TOOL_TARGETS_$(t)),,$(error no TOOL_TAR
 	setup-rtk teardown-rtk \
 	install-dependencies \
 	setup-dev \
+	setup-git-for-agy \
 	install-plugins \
 	cache-tokenizers \
 	help
@@ -97,6 +99,9 @@ install-dependencies: ##@setup Install harness CLIs and repo tooling via Homebre
 
 setup-dev: install-dependencies ##@setup Install repo tooling and the pre-commit hooks
 	pre-commit install --install-hooks
+
+setup-git-for-agy: ##@setup Allowlist global git config paths in Antigravity settings.json
+	$(SETUP_GIT_FOR_AGY)
 
 install-plugins: ##@plugins Install every plugin the manifest marks auto
 	$(INSTALL_PLUGINS)

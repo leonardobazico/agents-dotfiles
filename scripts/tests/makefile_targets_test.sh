@@ -153,6 +153,20 @@ else
   fail "default link/unlink stows and removes Antigravity AGENTS.md and skills without folding"
 fi
 
+plan="$(make -C "$repo_root" -n setup-git-for-agy 2>&1)"
+if printf '%s' "$plan" | grep -q 'scripts/setup_git_for_agy.py'; then
+  pass "setup-git-for-agy runs through its script"
+else
+  fail "setup-git-for-agy runs through its script (got: $plan)"
+fi
+
+plan="$(make -C "$repo_root" -n link-all HARNESSES=claude TARGET_claude=/tmp/probe 2>&1)"
+if printf '%s' "$plan" | grep -q 'setup_git_for_agy\.py'; then
+  fail "link-all leaves setup-git-for-agy alone"
+else
+  pass "link-all leaves setup-git-for-agy alone"
+fi
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures failure(s)"
   exit 1
