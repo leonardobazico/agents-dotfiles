@@ -24,7 +24,7 @@ class EvalCommand:
 
     @classmethod
     def create_null(cls, exit_code: int = 0):
-        return cls(lambda command: exit_code)
+        return cls(lambda _command: exit_code)
 
     def __init__(self, run):
         self._run = run

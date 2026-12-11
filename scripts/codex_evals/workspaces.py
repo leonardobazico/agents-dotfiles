@@ -38,7 +38,7 @@ class WorkspaceFiles:
 
     @classmethod
     def create_null(cls):
-        return cls(lambda: nullcontext(NULL_WORKSPACE), lambda path: None)
+        return cls(lambda: nullcontext(NULL_WORKSPACE), lambda _path: None)
 
     def __init__(self, make_directory, remove):
         self.make_directory = make_directory

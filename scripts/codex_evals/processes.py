@@ -37,7 +37,11 @@ class StubbedProcess:
     def __init__(self, outputs: list[str]):
         self.outputs = list(outputs)
 
-    def run(self, command: list[str], launch: Launch = DEFAULT_LAUNCH) -> str:
+    def run(
+        self,
+        command: list[str],  # noqa: ARG002
+        launch: Launch = DEFAULT_LAUNCH,  # noqa: ARG002
+    ) -> str:
         if len(self.outputs) > 1:
             return self.outputs.pop(0)
         return self.outputs[0]

@@ -46,7 +46,7 @@ ReviewRunner = Callable[[str, list[str]], int]
 DirectoryValidator = Callable[[list[str]], "str | None"]
 
 
-def accept_any_directories(add_dirs: list[str]) -> str | None:
+def accept_any_directories(_add_dirs: list[str]) -> str | None:
     return None
 
 
