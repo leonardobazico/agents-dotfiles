@@ -17,7 +17,7 @@ class Process:
     def create(cls):
         return cls()
 
-    def run(self, command: list[str], launch: Launch = DEFAULT_LAUNCH) -> str:
+    def run(self, command: list[str], launch: Launch = DEFAULT_LAUNCH, /) -> str:
         completed = subprocess.run(
             command,
             env=launch.env,
@@ -39,8 +39,9 @@ class StubbedProcess:
 
     def run(
         self,
-        command: list[str],  # noqa: ARG002
-        launch: Launch = DEFAULT_LAUNCH,  # noqa: ARG002
+        _command: list[str],
+        _launch: Launch = DEFAULT_LAUNCH,
+        /,
     ) -> str:
         if len(self.outputs) > 1:
             return self.outputs.pop(0)

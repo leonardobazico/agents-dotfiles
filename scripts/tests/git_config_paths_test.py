@@ -2,9 +2,7 @@ import io
 import os
 import unittest
 
-from agy_test_support import WorkspaceTestCase
-
-import git_config_paths  # isort: skip
+from git_config_test_support import WorkspaceTestCase, git_config_paths
 
 
 class CollectGitConfigPathsTests(WorkspaceTestCase):
@@ -180,15 +178,19 @@ class CollectGitConfigPathsTests(WorkspaceTestCase):
             self.home / "b.gitconfig",
             "[include]\n\tpath = a.gitconfig\n",
         )
+        sub_self = self.write_file(
+            self.home / "sub" / "self.gitconfig",
+            "[include]\n\tpath = ../sub/self.gitconfig\n",
+        )
         self.write_file(
             self.home / ".gitconfig",
-            "[include]\n\tpath = a.gitconfig\n",
+            "[include]\n\tpath = a.gitconfig\n\tpath = sub/self.gitconfig\n",
         )
         stderr = io.StringIO()
 
         result = git_config_paths.collect_git_config_paths(self.home, stderr=stderr)
 
-        self.assertEqual(result, [a.resolve(), b.resolve()])
+        self.assertEqual(result, [a.resolve(), b.resolve(), sub_self.resolve()])
         self.assertEqual(stderr.getvalue(), "")
 
 

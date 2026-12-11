@@ -6,7 +6,6 @@ import sys
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import TextIO
 
 from git_config_paths import collect_git_config_paths
 
@@ -56,13 +55,9 @@ def select_additions(
     settings_path: Path,
     rules: list[str],
     prompt_fn: Callable[[str], str],
-    stdout: TextIO = sys.stdout,
 ) -> list[str]:
-    print(f"Target settings file: {settings_path}", file=stdout)
-    print(
-        "Note: close Antigravity before modifying settings.json to avoid overwrites.",
-        file=stdout,
-    )
+    print(f"Target settings file: {settings_path}")
+    print("Note: close Antigravity before modifying settings.json to avoid overwrites.")
     selected: list[str] = []
     for rule in rules:
         try:
@@ -87,23 +82,21 @@ def write_settings(target_path: Path, settings: dict) -> None:
     target_path.write_text(payload, encoding="utf-8")
 
 
-def _apply_confirmed_rules(
-    settings_path: Path, rules: list[str], stdout: TextIO
-) -> None:
+def _apply_confirmed_rules(settings_path: Path, rules: list[str]) -> None:
     target_path = settings_path.resolve()
     settings = load_settings(target_path)
     missing = compute_missing_rules(settings, rules)
     if not missing:
-        print(ALREADY_CONFIGURED_MSG, file=stdout)
+        print(ALREADY_CONFIGURED_MSG)
         return
     if target_path.exists():
         backup_path = backup_settings(target_path)
-        print(f"Backed up settings to {backup_path}", file=stdout)
+        print(f"Backed up settings to {backup_path}")
     permissions = settings.setdefault("permissions", {})
     allow = permissions.setdefault("allow", [])
     allow.extend(missing)
     write_settings(target_path, settings)
-    print(f"Updated {target_path}", file=stdout)
+    print(f"Updated {target_path}")
 
 
 def _resolve_env_paths(env: Mapping[str, str]) -> tuple[Path, Path | None, Path]:
@@ -134,13 +127,11 @@ def main(
         if not missing:
             print(ALREADY_CONFIGURED_MSG)
             return 0
-        selected = select_additions(
-            settings_path, missing, prompt_fn, stdout=sys.stdout
-        )
+        selected = select_additions(settings_path, missing, prompt_fn)
         if not selected:
             print("No entries selected; nothing to update.")
             return 0
-        _apply_confirmed_rules(settings_path, selected, sys.stdout)
+        _apply_confirmed_rules(settings_path, selected)
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

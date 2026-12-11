@@ -14,8 +14,7 @@ class _TraversalState:
     default_paths: set[Path]
     stderr: TextIO
     visited: set[tuple[Path, Path]] = field(default_factory=set)
-    recorded_set: set[Path] = field(default_factory=set)
-    recorded: list[Path] = field(default_factory=list)
+    recorded: dict[Path, None] = field(default_factory=dict)
 
 
 def _check_config_target(path: Path, stderr: TextIO) -> bool:
@@ -78,17 +77,16 @@ def _read_include_paths(
 
 
 def _record_path(resolved: Path, state: _TraversalState) -> None:
-    if resolved in state.default_paths or resolved in state.recorded_set:
+    if resolved in state.default_paths:
         return
-    state.recorded_set.add(resolved)
-    state.recorded.append(resolved)
+    state.recorded[resolved] = None
 
 
 def _visit_config(path: Path, state: _TraversalState) -> None:
     if not _check_config_target(path, state.stderr):
         return
     resolved = path.resolve()
-    visit_key = (resolved, path.parent)
+    visit_key = (resolved, path.parent.resolve())
     if visit_key in state.visited:
         return
     state.visited.add(visit_key)
@@ -114,4 +112,4 @@ def collect_git_config_paths(
     state = _TraversalState(home=home, default_paths=default_paths, stderr=stderr)
     for config_path in top_level:
         _visit_config(config_path, state)
-    return state.recorded
+    return list(state.recorded)

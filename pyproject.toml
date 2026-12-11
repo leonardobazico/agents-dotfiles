@@ -8,10 +8,6 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "ARG"]
 
-[tool.vulture]
-min_confidence = 80
-paths = ["scripts", "shared", "tools"]
-
 [tool.ruff.lint.per-file-ignores]
 # The sibling import needs the sys.path insert above it to resolve.
 "shared/skills/count-tokens/scripts/cache_tokenizers.py" = ["E402"]

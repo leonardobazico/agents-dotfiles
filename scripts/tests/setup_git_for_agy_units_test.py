@@ -1,12 +1,11 @@
+import contextlib
 import io
 import os
 import re
 import unittest
 from pathlib import Path
 
-from agy_test_support import WorkspaceTestCase
-
-import setup_git_for_agy  # isort: skip
+from git_config_test_support import WorkspaceTestCase, setup_git_for_agy
 
 
 class SettingsAndRulesTests(WorkspaceTestCase):
@@ -73,12 +72,12 @@ class SettingsAndRulesTests(WorkspaceTestCase):
         prompts: list[str] = []
         stdout = io.StringIO()
 
-        selected = setup_git_for_agy.select_additions(
-            settings_path,
-            rules,
-            lambda prompt: prompts.append(prompt) or next(answers),
-            stdout=stdout,
-        )
+        with contextlib.redirect_stdout(stdout):
+            selected = setup_git_for_agy.select_additions(
+                settings_path,
+                rules,
+                lambda prompt: prompts.append(prompt) or next(answers),
+            )
 
         self.assertEqual(selected, ["read_file(/a)", "read_file(/c)"])
         self.assertEqual(len(prompts), 3)
@@ -87,12 +86,10 @@ class SettingsAndRulesTests(WorkspaceTestCase):
         self.assertIn(str(settings_path), output)
         self.assertIn("Antigravity", output)
 
-        declined = setup_git_for_agy.select_additions(
-            settings_path,
-            rules[:2],
-            lambda _p: "",
-            stdout=io.StringIO(),
-        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            declined = setup_git_for_agy.select_additions(
+                settings_path, rules[:2], lambda _p: ""
+            )
         self.assertEqual(declined, [])
 
         calls = 0
@@ -104,12 +101,11 @@ class SettingsAndRulesTests(WorkspaceTestCase):
                 return "y"
             raise EOFError
 
-        self.assertEqual(
-            setup_git_for_agy.select_additions(
-                settings_path, rules[:2], eof_on_second, stdout=io.StringIO()
-            ),
-            [],
-        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            aborted = setup_git_for_agy.select_additions(
+                settings_path, rules[:2], eof_on_second
+            )
+        self.assertEqual(aborted, [])
 
     def test_backup_settings_copies_exact_bytes_and_preserves_mode(self):
         target = self.root / "settings.json"

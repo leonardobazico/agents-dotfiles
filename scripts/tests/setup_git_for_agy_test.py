@@ -5,9 +5,11 @@ import os
 import unittest
 from pathlib import Path
 
-from agy_test_support import SCRIPTS_DIR, WorkspaceTestCase
-
-import setup_git_for_agy  # isort: skip
+from git_config_test_support import (
+    SCRIPTS_DIR,
+    WorkspaceTestCase,
+    setup_git_for_agy,
+)
 
 
 class MainTests(WorkspaceTestCase):

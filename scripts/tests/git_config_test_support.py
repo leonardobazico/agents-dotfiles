@@ -1,3 +1,4 @@
+import importlib
 import sys
 import tempfile
 import unittest
@@ -6,6 +7,9 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
+
+git_config_paths = importlib.import_module("git_config_paths")
+setup_git_for_agy = importlib.import_module("setup_git_for_agy")
 
 
 class WorkspaceTestCase(unittest.TestCase):
