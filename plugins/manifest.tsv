@@ -5,3 +5,4 @@ i-have-adhd	opencode	ayghri/i-have-adhd@v0.5.0	auto
 superpowers	claude	claude-plugins-official	manual
 superpowers	opencode	git+https://github.com/obra/superpowers.git#v7.0.2	manual
 superpowers	codex	obra/superpowers	manual
+superpowers	agy	obra/superpowers	auto

@@ -5,7 +5,8 @@ Superpowers skills are process defaults. This user's instructions outrank them.
 Precedence, highest first:
 
 1. The repository's own `AGENTS.md`
-2. This user's default `AGENTS.md`, installed beside this file (`~/.agents`, `~/.claude`, `~/.codex`)
+2. This user's default `AGENTS.md`, installed beside this file (`~/.agents`, `~/.claude`, `~/.codex`,
+   `~/.gemini/config`)
 3. Any superpowers skill
 
 The superpowers `using-superpowers` skill states this itself, under `User Instructions`: "User instructions (CLAUDE.md,

@@ -24,7 +24,7 @@ new_case() {
   log="$work/cli.log"
   mkdir -p "$bin"
   : >"$log"
-  for cli in claude codex; do
+  for cli in claude codex agy; do
     cat >"$bin/$cli" <<SH
 #!/bin/sh
 printf '%s %s\n' "$cli" "\$*" >> "$log"
@@ -304,6 +304,46 @@ if [ ! -e "$(command_dest)" ] && printf '%s' "$out" | grep -q 'i-have-adhd.md'; 
   pass "a source file missing from the checkout fails naming it"
 else
   fail "a source file missing from the checkout fails naming it (got: $out)"
+fi
+
+new_case
+if PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+  grep -qx 'agy plugin install https://github.com/obra/superpowers' "$log" &&
+  [ "$(wc -l <"$log")" -eq 1 ]; then
+  pass "agy installs directly from the GitHub URL"
+else
+  fail "agy installs directly from the GitHub URL"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if ! out="$(PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers@v7.1.0 2>&1)" &&
+  printf '%s' "$out" | grep -qF 'obra/superpowers@v7.1.0' && [ ! -s "$log" ]; then
+  pass "agy rejects a pinned ref naming the source and runs no command"
+else
+  fail "agy rejects a pinned ref naming the source and runs no command (got: $out)"
+fi
+
+new_case
+empty_agy_bin="$work/empty-agy-bin"
+mkdir -p "$empty_agy_bin"
+for tool in env bash sh grep awk; do
+  ln -sf "$(command -v "$tool")" "$empty_agy_bin/$tool" 2>/dev/null || true
+done
+if ! out="$(PATH="$empty_agy_bin" "$script" agy superpowers obra/superpowers 2>&1)" &&
+  printf '%s' "$out" | grep -q agy && printf '%s' "$out" | grep -q 'install-dependencies'; then
+  pass "a missing agy CLI fails naming agy and the setup target"
+else
+  fail "a missing agy CLI fails naming agy and the setup target (got: $out)"
+fi
+
+new_case
+if ! PLUGIN_EXIT=1 PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >/dev/null 2>&1 &&
+  grep -qx 'agy plugin install https://github.com/obra/superpowers' "$log"; then
+  pass "a failing agy install fails the run"
+else
+  fail "a failing agy install fails the run"
+  cat "$log"
 fi
 
 if [ "$failures" -ne 0 ]; then

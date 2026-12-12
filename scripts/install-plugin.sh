@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $(basename "$0") <claude|codex|opencode> <plugin> <source>" >&2
+  echo "usage: $(basename "$0") <agy|claude|codex|opencode> <plugin> <source>" >&2
   exit 2
 }
 
@@ -12,7 +12,7 @@ plugin="$2"
 source_ref="$3"
 
 case "$harness" in
-claude | codex | opencode) ;;
+agy | claude | codex | opencode) ;;
 *)
   echo "install-plugin.sh: unsupported harness '$harness'" >&2
   exit 1
@@ -22,6 +22,11 @@ esac
 repo="${source_ref%@*}"
 if ! [[ "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
   echo "install-plugin.sh: source '$source_ref' is not an owner/repo reference" >&2
+  exit 1
+fi
+
+if [ "$harness" = agy ] && [[ "$source_ref" == *@* ]]; then
+  echo "install-plugin.sh: agy does not support pinned refs in '$source_ref'" >&2
   exit 1
 fi
 
@@ -120,6 +125,9 @@ ensure() {
 }
 
 case "$harness" in
+agy)
+  agy plugin install "https://github.com/$repo"
+  ;;
 claude)
   ensure marketplace claude plugin marketplace add "$source_ref" --scope user
   ensure plugin claude plugin install "$selector" --scope user --yes

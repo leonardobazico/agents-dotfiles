@@ -20,7 +20,7 @@ Tab separated, four columns, `#` comments and blank lines ignored.
 | Column | Meaning |
 | -- | -- |
 | `plugin` | Plugin name as its harness CLI names it |
-| `harness` | `claude`, `codex`, or `opencode` |
+| `harness` | `agy`, `claude`, `codex`, or `opencode` |
 | `source` | Marketplace or package reference, or `-` when unused |
 | `install` | `auto`, `manual`, or `skip` |
 
@@ -42,17 +42,22 @@ naming the file and line rather than installing nothing quietly.
 
 | Harness | Commands |
 | -- | -- |
+| `agy` | `agy plugin install https://github.com/<owner>/<repo>` |
 | `claude` | `claude plugin marketplace add <source> --scope user`, then `claude plugin install <plugin>@<marketplace> --scope user --yes` |
 | `codex` | `codex plugin marketplace add <source>`, then `codex plugin add <plugin>@<marketplace>` |
 | `opencode` | `git clone`/`git fetch` plus `git checkout <ref>` into `.cache/plugins/<repo>`, then two file copies |
 | anything else | fails, naming the harness, changing nothing |
 
+Antigravity (`agy`) installs directly from the GitHub URL and replaces an existing installation in place with exit code
+`0`, so any non-zero exit fails the run without a listing fallback. Pinned `@ref` suffixes are rejected rather than
+silently stripped.
+
 Codex accepts `owner/repo[@ref]` as its source argument, so the `@ref` suffix is passed verbatim and `--ref` is never
 used. The suffix is stripped when deriving the marketplace name.
 
-Neither CLI documents its exit code for an already-added marketplace or an already-installed plugin, so a step that
-reports failure is accepted only when the harness's own `list` output shows the state that step was meant to create.
-Anything else fails.
+Neither Claude nor Codex documents its exit code for an already-added marketplace or an already-installed plugin, so a
+step that reports failure is accepted only when the harness's own `list` output shows the state that step was meant to
+create. Anything else fails.
 
 ### OpenCode
 
@@ -93,6 +98,8 @@ These surfaces belong to the harnesses. Change them where they are.
 | `superpowers` Codex checkout | `~/.codex/superpowers` | superpowers' own installer; a git clone, unversioned |
 | OpenCode skill copy | `<config>/skills/<plugin>/SKILL.md` | written by this installer; a copy, not a stow symlink |
 | OpenCode command copy | `<config>/commands/<plugin>.md` | written by this installer; a copy, not a stow symlink |
+| Antigravity plugin checkout | `~/.gemini/config/plugins/<plugin>/` | written by `agy plugin install`, machine-local |
+| Antigravity import manifest | `~/.gemini/config/import_manifest.json` | Antigravity (`agy`), machine-local |
 
 `claude plugin marketplace add` and `claude plugin install` write `extraKnownMarketplaces` and `enabledPlugins` into
 `~/.claude/settings.json`, which is the stow symlink into this repo, so installing a plugin produces a committed diff
@@ -101,9 +108,10 @@ the manifest can stay declarative for Claude Code while the registry stays machi
 
 ## Why there is no uninstall
 
-Every plugin here is a default. Removing one is a deliberate act done through the harness's own CLI, followed by
-dropping its manifest row. OpenCode has no CLI for it, so there the deliberate act is deleting
-`<config>/skills/<plugin>/` and `<config>/commands/<plugin>.md`, then dropping the row.
+Every plugin here is a default. Removing one is a deliberate act done through the harness's own CLI (for example,
+`agy plugin uninstall <plugin>` for Antigravity), followed by dropping its manifest row. OpenCode has no CLI for it, so
+there the deliberate act is deleting `<config>/skills/<plugin>/` and `<config>/commands/<plugin>.md`, then dropping the
+row.
 
 ## Test seams
 
