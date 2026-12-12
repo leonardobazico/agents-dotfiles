@@ -77,18 +77,23 @@ for bad_source in not-a-repo owner/ a/b/c https://github.com/owner/repo.git /etc
   fi
 done
 
-new_case
-empty_bin="$work/empty-bin"
-mkdir -p "$empty_bin"
-for tool in env bash sh grep awk; do
-  ln -sf "$(command -v "$tool")" "$empty_bin/$tool" 2>/dev/null || true
-done
-if ! out="$(PATH="$empty_bin" "$script" codex i-have-adhd ayghri/i-have-adhd@main 2>&1)" && printf '%s' "$out" | grep -q codex &&
-  printf '%s' "$out" | grep -q 'install-dependencies'; then
-  pass "a missing harness CLI fails naming the harness and the setup target"
-else
-  fail "a missing harness CLI fails naming the harness and the setup target (got: $out)"
-fi
+verify_missing_cli_fails() {
+  local harness="$1" plugin="$2" source="$3" empty_bin out
+  new_case
+  empty_bin="$work/empty-bin"
+  mkdir -p "$empty_bin"
+  for tool in env bash sh grep awk; do
+    ln -sf "$(command -v "$tool")" "$empty_bin/$tool" 2>/dev/null || true
+  done
+  if ! out="$(PATH="$empty_bin" "$script" "$harness" "$plugin" "$source" 2>&1)" && printf '%s' "$out" | grep -q "$harness" &&
+    printf '%s' "$out" | grep -q 'install-dependencies'; then
+    pass "a missing $harness CLI fails naming it and the setup target"
+  else
+    fail "a missing $harness CLI fails naming it and the setup target (got: $out)"
+  fi
+}
+
+verify_missing_cli_fails codex i-have-adhd ayghri/i-have-adhd@main
 
 new_case
 if ADD_EXIT=1 LIST_MARKETPLACE='    Source: GitHub (ayghri/i-have-adhd)' \
@@ -329,18 +334,7 @@ else
   fail "agy rejects a pinned ref naming the source and runs no command (got: $out)"
 fi
 
-new_case
-empty_agy_bin="$work/empty-agy-bin"
-mkdir -p "$empty_agy_bin"
-for tool in env bash sh grep awk; do
-  ln -sf "$(command -v "$tool")" "$empty_agy_bin/$tool" 2>/dev/null || true
-done
-if ! out="$(PATH="$empty_agy_bin" "$script" agy superpowers obra/superpowers 2>&1)" &&
-  printf '%s' "$out" | grep -q agy && printf '%s' "$out" | grep -q 'install-dependencies'; then
-  pass "a missing agy CLI fails naming agy and the setup target"
-else
-  fail "a missing agy CLI fails naming agy and the setup target (got: $out)"
-fi
+verify_missing_cli_fails agy superpowers obra/superpowers
 
 new_case
 if ! PLUGIN_EXIT=1 PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
