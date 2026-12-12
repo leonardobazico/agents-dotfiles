@@ -108,6 +108,7 @@ new_case
 if PLUGIN_INSTALLER="$installer" "$script" >/dev/null 2>&1 &&
   grep -qx 'claude i-have-adhd ayghri/i-have-adhd' "$log" &&
   grep -qx 'codex i-have-adhd ayghri/i-have-adhd@main' "$log" &&
+  grep -qx 'agy i-have-adhd ayghri/i-have-adhd' "$log" &&
   grep -qx 'agy superpowers obra/superpowers' "$log"; then
   pass "the committed manifest resolves by default and dispatches auto rows"
 else
