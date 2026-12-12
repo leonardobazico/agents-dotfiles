@@ -41,7 +41,7 @@ class OpenCodeConfigTests(unittest.TestCase):
             rows,
         )
         self.assertIn(
-            ("i-have-adhd", "opencode", "ayghri/i-have-adhd@v0.4.1", "auto"),
+            ("i-have-adhd", "opencode", "ayghri/i-have-adhd@v0.5.0", "auto"),
             rows,
         )
 
