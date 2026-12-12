@@ -58,7 +58,7 @@ for formula in opencode stow gitleaks pre-commit ruff jscpd; do
   fi
 done
 
-for cask in claude-code codex; do
+for cask in claude-code codex antigravity-cli; do
   if grep -q "^install --cask .*\\b$cask\\b" "$log"; then
     pass "$cask is installed as a cask"
   else

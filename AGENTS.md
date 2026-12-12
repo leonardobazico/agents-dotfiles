@@ -49,8 +49,8 @@ target.
 ## Dependencies
 
 `make install-dependencies` installs the harness CLIs and the repo toolchain: the `opencode`, `stow`, `gitleaks`,
-`pre-commit`, `ruff`, and `jscpd` formulae and the `claude-code` and `codex` casks through Homebrew, then
-`habit-hooks[python]` and `deptry` as `uv` tools. Those two come from PyPI because the habit-hooks tap publishes no
+`pre-commit`, `ruff`, and `jscpd` formulae and the `claude-code`, `codex`, and `antigravity-cli` casks through Homebrew,
+then `habit-hooks[python]` and `deptry` as `uv` tools. Those two come from PyPI because the habit-hooks tap publishes no
 bottle attestation and `deptry` has no formula. The lists live in `scripts/install-dependencies.sh` rather than in
 Makefile variables, because no recipe loops over them.
 

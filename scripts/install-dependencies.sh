@@ -2,7 +2,7 @@
 set -euo pipefail
 
 formulae=(opencode stow gitleaks pre-commit ruff jscpd)
-casks=(claude-code codex)
+casks=(claude-code codex antigravity-cli)
 
 if ! command -v brew >/dev/null 2>&1; then
   echo "install-dependencies.sh: Homebrew is required; see https://brew.sh" >&2
