@@ -42,15 +42,17 @@ naming the file and line rather than installing nothing quietly.
 
 | Harness | Commands |
 | -- | -- |
-| `agy` | `agy plugin install https://github.com/<owner>/<repo>` |
+| `agy` | `agy plugin install https://github.com/<owner>/<repo>`, then `agy plugin list --json` |
 | `claude` | `claude plugin marketplace add <source> --scope user`, then `claude plugin install <plugin>@<marketplace> --scope user --yes` |
 | `codex` | `codex plugin marketplace add <source>`, then `codex plugin add <plugin>@<marketplace>` |
 | `opencode` | `git clone`/`git fetch` plus `git checkout <ref>` into `.cache/plugins/<repo>`, then two file copies |
 | anything else | fails, naming the harness, changing nothing |
 
 Antigravity (`agy`) installs directly from the GitHub URL and replaces an existing installation in place with exit code
-`0`, so any non-zero exit fails the run without a listing fallback. Pinned `@ref` suffixes are rejected rather than
-silently stripped.
+`0`, so a non-zero install exit fails the run without a listing fallback. After a successful install,
+`agy plugin list --json` must show an entry whose `name` equals the manifest `plugin` column, enabled or not; otherwise
+the run fails and leaves the installed plugin in place. Pinned `@ref` suffixes are rejected rather than silently
+stripped.
 
 Codex accepts `owner/repo[@ref]` as its source argument, so the `@ref` suffix is passed verbatim and `--ref` is never
 used. The suffix is stripped when deriving the marketplace name.

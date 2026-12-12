@@ -104,10 +104,20 @@ plugin_present() {
     awk -v s="$selector" '$2 == s { found = 1 } END { exit !found }' ;;
   codex) codex plugin list 2>/dev/null |
     awk -v s="$selector" '$1 == s && $0 !~ /not installed/ { found = 1 } END { exit !found }' ;;
+  # Disabled plugins still appear in the listing, so matching on the name alone
+  # tolerates a deliberate `agy plugin disable`.
+  agy) agy plugin list --json 2>/dev/null | awk -v p="$plugin" '
+    {
+      while (match($0, /"name"[[:space:]]*:[[:space:]]*"/)) {
+        $0 = substr($0, RSTART + RLENGTH)
+        if (substr($0, 1, index($0, "\"") - 1) == p) found = 1
+      }
+    }
+    END { exit !found }' ;;
   esac
 }
 
-# Neither CLI documents its exit code for an already-added marketplace or an
+# Neither Claude nor Codex documents its exit code for an already-added marketplace or an
 # already-installed plugin, so a reported failure is accepted only when the
 # harness's own listing shows the state the step was meant to create.
 ensure() {
@@ -126,7 +136,14 @@ ensure() {
 
 case "$harness" in
 agy)
-  agy plugin install "https://github.com/$repo"
+  if ! agy plugin install "https://github.com/$repo"; then
+    echo "install-plugin.sh: agy plugin step failed: agy plugin install https://github.com/$repo" >&2
+    exit 1
+  fi
+  if ! plugin_present; then
+    echo "install-plugin.sh: agy plugin '$plugin' not found after installing $repo" >&2
+    exit 1
+  fi
   ;;
 claude)
   ensure marketplace claude plugin marketplace add "$source_ref" --scope user

@@ -16,7 +16,8 @@ fail() {
 
 # Each case gets its own stub directory and log. ADD_EXIT controls whether the
 # marketplace-add step reports failure; LIST_MARKETPLACE and LIST_PLUGIN supply
-# what the harness's own listing reports back.
+# what the harness's own listing reports back, and LIST_EXIT sets the exit code
+# of the plugin listing.
 new_case() {
   case_number=$((case_number + 1))
   work="$test_root/case-$case_number"
@@ -30,7 +31,7 @@ new_case() {
 printf '%s %s\n' "$cli" "\$*" >> "$log"
 case "\$*" in
 *"marketplace list"*) printf '%s\n' "\${LIST_MARKETPLACE:-}" ; exit 0 ;;
-*"plugin list"*) printf '%s\n' "\${LIST_PLUGIN:-}" ; exit 0 ;;
+*"plugin list"*) printf '%s\n' "\${LIST_PLUGIN:-}" ; exit "\${LIST_EXIT:-0}" ;;
 *"marketplace add"*) exit "\${ADD_EXIT:-0}" ;;
 *"plugin add"* | *"plugin install"*) exit "\${PLUGIN_EXIT:-0}" ;;
 esac
@@ -306,13 +307,17 @@ else
   fail "a source file missing from the checkout fails naming it (got: $out)"
 fi
 
+agy_listing() { # $1 = name, $2 = enabled
+  printf '[\n  {\n    "name": "%s",\n    "enabled": %s,\n    "skills": [\n      "%s"\n    ]\n  }\n]\n' "$1" "$2" "$1"
+}
+
 new_case
-if PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
-  grep -qx 'agy plugin install https://github.com/obra/superpowers' "$log" &&
-  [ "$(wc -l <"$log")" -eq 1 ]; then
-  pass "agy installs directly from the GitHub URL"
+if LIST_PLUGIN="$(agy_listing superpowers true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+  [ "$(grep -cx 'agy plugin install https://github.com/obra/superpowers' "$log")" -eq 1 ] &&
+  [ "$(grep -cx 'agy plugin list --json' "$log")" -eq 1 ]; then
+  pass "agy installs from the GitHub URL and verifies the listing"
 else
-  fail "agy installs directly from the GitHub URL"
+  fail "agy installs from the GitHub URL and verifies the listing"
   cat "$work/out" "$log"
 fi
 
@@ -338,12 +343,72 @@ else
 fi
 
 new_case
-if ! PLUGIN_EXIT=1 PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >/dev/null 2>&1 &&
-  grep -qx 'agy plugin install https://github.com/obra/superpowers' "$log"; then
-  pass "a failing agy install fails the run"
+if ! PLUGIN_EXIT=1 PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+  grep -qF 'install-plugin.sh: agy plugin step failed: agy plugin install https://github.com/obra/superpowers' "$work/out" &&
+  ! grep -q 'plugin list' "$log"; then
+  pass "a failing agy install fails in the shared format without listing"
 else
-  fail "a failing agy install fails the run"
-  cat "$log"
+  fail "a failing agy install fails in the shared format without listing"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if ! LIST_PLUGIN='[]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+  grep -qF "install-plugin.sh: agy plugin 'superpowers' not found after installing obra/superpowers" "$work/out"; then
+  pass "agy fails when the listing omits the plugin"
+else
+  fail "agy fails when the listing omits the plugin"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if ! LIST_PLUGIN="$(agy_listing superpowers-extra true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+  grep -qF "'superpowers'" "$work/out"; then
+  pass "agy fails when the listing has only a longer name"
+else
+  fail "agy fails when the listing has only a longer name"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if ! LIST_EXIT=1 LIST_PLUGIN="$(agy_listing superpowers true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+  grep -qF "'superpowers'" "$work/out"; then
+  pass "agy fails when the listing command fails"
+else
+  fail "agy fails when the listing command fails"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if LIST_PLUGIN="$(agy_listing superpowers false)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
+  pass "agy accepts a disabled plugin"
+else
+  fail "agy accepts a disabled plugin"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if LIST_PLUGIN='[{"name":"superpowers","enabled":true}]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
+  pass "agy accepts compact JSON"
+else
+  fail "agy accepts compact JSON"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if ! LIST_PLUGIN="$(agy_listing superXpowers true)" PATH="$bin:$PATH" "$script" agy super.powers obra/superpowers >"$work/out" 2>&1; then
+  pass "agy compares the plugin name literally"
+else
+  fail "agy compares the plugin name literally"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if ! LIST_PLUGIN='[{"name": "other", "skills": ["superpowers"]}]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
+  pass "agy ignores a skill that shares the plugin name"
+else
+  fail "agy ignores a skill that shares the plugin name"
+  cat "$work/out" "$log"
 fi
 
 if [ "$failures" -ne 0 ]; then
