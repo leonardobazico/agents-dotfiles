@@ -84,6 +84,11 @@ make setup-dev
 That wires three stages, named by `default_install_hook_types`: `pre-commit` for the formatters, linters, and test
 suites, `commit-msg` for the conventional-commit check, and `pre-push` for a full-history secret scan.
 
+Normal subjects require `type(scope): subject`; breaking changes use `type(scope)!: subject`. Use any lowercase
+alphanumeric scope with single hyphens; use `repo` across areas. Examples: `feat(skills): add reviewer support`,
+`chore(pre-commit): update hooks`, `docs(repo): clarify workflow`. The `commit-msg` hook enforces scopes. `fixup!`,
+`squash!`, and `amend!` bypass this check; `committed` still validates them.
+
 Secret scanning runs at repo level rather than relying on a machine-global git hook, so a fresh clone is protected:
 `gitleaks git --staged --no-banner` on every commit and `gitleaks git --no-banner` over the whole history on every push.
 Install `gitleaks` (`brew install gitleaks`) or both hooks fail.

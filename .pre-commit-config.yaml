@@ -11,6 +11,11 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: commit-scope
+        name: commit subject requires a scope
+        entry: scripts/check-commit-scope.sh
+        language: system
+        stages: [commit-msg]
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
