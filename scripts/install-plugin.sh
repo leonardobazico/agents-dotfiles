@@ -30,9 +30,6 @@ if [ "$harness" = agy ] && [[ "$source_ref" == *@* ]]; then
   exit 1
 fi
 
-# OpenCode exposes no plugin CLI, and upstream's package has no entry point a
-# config-level plugin spec could import, so this harness installs by copying the
-# skill and command out of a pinned checkout.
 if [ "$harness" = opencode ]; then
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
   config_root="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
@@ -63,9 +60,7 @@ if [ "$harness" = opencode ]; then
   fi
   stage checkout git -C "$checkout" checkout --quiet --force "$ref"
 
-  # Copy to a sibling path then rename, so an interrupted run never leaves a
-  # half-written skill where OpenCode would read it.
-  install_file() {
+  replace_file_atomically() {
     local src="$1" dest="$2"
     if [ ! -f "$src" ]; then
       echo "install-plugin.sh: opencode copy step failed: $src is absent from the checkout" >&2
@@ -77,8 +72,8 @@ if [ "$harness" = opencode ]; then
     stage copy cmp -s "$src" "$dest"
   }
 
-  install_file "$checkout/skills/$plugin/SKILL.md" "$config_root/skills/$plugin/SKILL.md"
-  install_file "$checkout/.opencode/command/$plugin.md" "$config_root/commands/$plugin.md"
+  replace_file_atomically "$checkout/skills/$plugin/SKILL.md" "$config_root/skills/$plugin/SKILL.md"
+  replace_file_atomically "$checkout/.opencode/command/$plugin.md" "$config_root/commands/$plugin.md"
   exit 0
 fi
 
@@ -104,8 +99,6 @@ plugin_present() {
     awk -v s="$selector" '$2 == s { found = 1 } END { exit !found }' ;;
   codex) codex plugin list 2>/dev/null |
     awk -v s="$selector" '$1 == s && $0 !~ /not installed/ { found = 1 } END { exit !found }' ;;
-  # Disabled plugins still appear in the listing, so matching on the name alone
-  # tolerates a deliberate `agy plugin disable`.
   agy) agy plugin list --json 2>/dev/null | awk -v p="$plugin" '
     {
       while (match($0, /"name"[[:space:]]*:[[:space:]]*"/)) {
@@ -117,9 +110,6 @@ plugin_present() {
   esac
 }
 
-# Neither Claude nor Codex documents its exit code for an already-added marketplace or an
-# already-installed plugin, so a reported failure is accepted only when the
-# harness's own listing shows the state the step was meant to create.
 ensure() {
   local state="$1"
   shift
