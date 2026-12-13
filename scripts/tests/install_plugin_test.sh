@@ -293,9 +293,9 @@ out="$(
   cat "$work/out"
 )"
 if [ ! -e "$(skill_dest)" ] && printf '%s' "$out" | grep -q git; then
-  pass "a missing git fails naming it"
+  pass "a missing git fails naming it without falling back to a real git"
 else
-  fail "a missing git fails naming it (got: $out)"
+  fail "a missing git fails naming it without falling back to a real git (got: $out)"
 fi
 
 new_opencode_case
