@@ -77,14 +77,20 @@ for bad_source in not-a-repo owner/ a/b/c https://github.com/owner/repo.git /etc
   fi
 done
 
+make_bin_with_only() {
+  local dir="$1" tool
+  shift
+  mkdir -p "$dir"
+  for tool in "$@"; do
+    ln -sf "$(command -v "$tool")" "$dir/$tool" 2>/dev/null || true
+  done
+}
+
 verify_missing_cli_fails() {
   local harness="$1" plugin="$2" source="$3" empty_bin out
   new_case
   empty_bin="$work/empty-bin"
-  mkdir -p "$empty_bin"
-  for tool in env bash sh grep awk; do
-    ln -sf "$(command -v "$tool")" "$empty_bin/$tool" 2>/dev/null || true
-  done
+  make_bin_with_only "$empty_bin" env bash sh grep awk
   if ! out="$(PATH="$empty_bin" "$script" "$harness" "$plugin" "$source" 2>&1)" && printf '%s' "$out" | grep -q "$harness" &&
     printf '%s' "$out" | grep -q 'install-dependencies'; then
     pass "a missing $harness CLI fails naming it and the setup target"
@@ -122,8 +128,6 @@ else
   cat "$log"
 fi
 
-# The status column is the whole point of the awk guard: a row that exists but
-# reads "not installed" is not the state the install step was meant to create.
 new_case
 if PLUGIN_EXIT=1 LIST_PLUGIN='i-have-adhd@i-have-adhd  not installed  0.3.0  src' \
   PATH="$bin:$PATH" "$script" codex i-have-adhd ayghri/i-have-adhd@main >/dev/null 2>&1; then
@@ -140,8 +144,6 @@ else
   pass "a failed claude install absent from the listing fails the run"
 fi
 
-# A plugin whose selector is a substring of an installed one is a different
-# plugin, so a failed install of it must not be accepted.
 new_case
 if PLUGIN_EXIT=1 LIST_PLUGIN='  > i-have-adhd@i-have-adhd' \
   PATH="$bin:$PATH" "$script" claude adhd ayghri/i-have-adhd >/dev/null 2>&1; then
@@ -176,17 +178,7 @@ else
   pass "a codex listing holding only its header is not a present marketplace"
 fi
 
-# OpenCode has no plugin CLI. The installer clones the pinned source and copies
-# the skill and command into OpenCode's global directories, so these cases drive
-# a stub git over a fixture checkout instead of a stub harness CLI.
-new_opencode_case() {
-  new_case
-  fixture="$work/fixture"
-  cache="$work/cache"
-  home="$work/home"
-  mkdir -p "$fixture/skills/i-have-adhd" "$fixture/.opencode/command" "$home"
-  printf 'ruleset %s\n' "$case_number" >"$fixture/skills/i-have-adhd/SKILL.md"
-  printf 'command %s\n' "$case_number" >"$fixture/.opencode/command/i-have-adhd.md"
+write_stub_git() {
   cat >"$bin/git" <<SH
 #!/bin/sh
 printf 'git %s\n' "\$*" >> "$log"
@@ -204,6 +196,17 @@ fi
 exit 0
 SH
   chmod +x "$bin/git"
+}
+
+new_opencode_case() {
+  new_case
+  fixture="$work/fixture"
+  cache="$work/cache"
+  home="$work/home"
+  mkdir -p "$fixture/skills/i-have-adhd" "$fixture/.opencode/command" "$home"
+  printf 'ruleset %s\n' "$case_number" >"$fixture/skills/i-have-adhd/SKILL.md"
+  printf 'command %s\n' "$case_number" >"$fixture/.opencode/command/i-have-adhd.md"
+  write_stub_git
 }
 
 run_opencode() {
@@ -282,14 +285,9 @@ else
   fail "a failed update of an existing checkout names the stage and copies nothing (got: $out)"
 fi
 
-# The stub git is removed by shadowing PATH entirely: a real git on PATH would
-# turn this case into a network clone instead of the missing-binary check.
 new_opencode_case
 gitless_bin="$work/gitless-bin"
-mkdir -p "$gitless_bin"
-for tool in env bash sh grep awk cp mv mkdir dirname cmp; do
-  ln -sf "$(command -v "$tool")" "$gitless_bin/$tool" 2>/dev/null || true
-done
+make_bin_with_only "$gitless_bin" env bash sh grep awk cp mv mkdir dirname cmp
 out="$(
   OPENCODE_PATH="$gitless_bin" run_opencode
   cat "$work/out"
@@ -312,8 +310,9 @@ else
   fail "a source file missing from the checkout fails naming it (got: $out)"
 fi
 
-agy_listing() { # $1 = name, $2 = enabled
-  printf '[\n  {\n    "name": "%s",\n    "enabled": %s,\n    "skills": [\n      "%s"\n    ]\n  }\n]\n' "$1" "$2" "$1"
+agy_listing() {
+  local name="$1" enabled="$2"
+  printf '[\n  {\n    "name": "%s",\n    "enabled": %s,\n    "skills": [\n      "%s"\n    ]\n  }\n]\n' "$name" "$enabled" "$name"
 }
 
 new_case
