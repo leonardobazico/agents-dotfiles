@@ -14,10 +14,6 @@ fail() {
   failures=$((failures + 1))
 }
 
-# Each case gets its own stub directory and log. ADD_EXIT controls whether the
-# marketplace-add step reports failure; LIST_MARKETPLACE and LIST_PLUGIN supply
-# what the harness's own listing reports back, and LIST_EXIT sets the exit code
-# of the plugin listing.
 new_case() {
   case_number=$((case_number + 1))
   work="$test_root/case-$case_number"
@@ -30,10 +26,10 @@ new_case() {
 #!/bin/sh
 printf '%s %s\n' "$cli" "\$*" >> "$log"
 case "\$*" in
-*"marketplace list"*) printf '%s\n' "\${LIST_MARKETPLACE:-}" ; exit 0 ;;
-*"plugin list"*) printf '%s\n' "\${LIST_PLUGIN:-}" ; exit "\${LIST_EXIT:-0}" ;;
-*"marketplace add"*) exit "\${ADD_EXIT:-0}" ;;
-*"plugin add"* | *"plugin install"*) exit "\${PLUGIN_EXIT:-0}" ;;
+*"marketplace list"*) printf '%s\n' "\${MARKETPLACE_LIST_OUTPUT:-}" ; exit 0 ;;
+*"plugin list"*) printf '%s\n' "\${PLUGIN_LIST_OUTPUT:-}" ; exit "\${PLUGIN_LIST_EXIT:-0}" ;;
+*"marketplace add"*) exit "\${MARKETPLACE_ADD_EXIT:-0}" ;;
+*"plugin add"* | *"plugin install"*) exit "\${PLUGIN_INSTALL_EXIT:-0}" ;;
 esac
 exit 0
 SH
@@ -102,7 +98,7 @@ verify_missing_cli_fails() {
 verify_missing_cli_fails codex i-have-adhd ayghri/i-have-adhd@main
 
 new_case
-if ADD_EXIT=1 LIST_MARKETPLACE='    Source: GitHub (ayghri/i-have-adhd)' \
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_OUTPUT='    Source: GitHub (ayghri/i-have-adhd)' \
   PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >"$work/out" 2>&1 &&
   grep -q '^claude plugin install i-have-adhd@i-have-adhd --scope user --yes$' "$log"; then
   pass "a failed marketplace add is accepted when the listing shows it present"
@@ -112,7 +108,7 @@ else
 fi
 
 new_case
-if ADD_EXIT=1 LIST_MARKETPLACE='' \
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_OUTPUT='' \
   PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >/dev/null 2>&1; then
   fail "a failed marketplace add absent from the listing fails the run"
 else
@@ -120,7 +116,7 @@ else
 fi
 
 new_case
-if PLUGIN_EXIT=1 LIST_PLUGIN='i-have-adhd@i-have-adhd  installed  0.3.0  src' \
+if PLUGIN_INSTALL_EXIT=1 PLUGIN_LIST_OUTPUT='i-have-adhd@i-have-adhd  installed  0.3.0  src' \
   PATH="$bin:$PATH" "$script" codex i-have-adhd ayghri/i-have-adhd@main >/dev/null 2>&1; then
   pass "a failed codex install is accepted when the listing shows it installed"
 else
@@ -129,7 +125,7 @@ else
 fi
 
 new_case
-if PLUGIN_EXIT=1 LIST_PLUGIN='i-have-adhd@i-have-adhd  not installed  0.3.0  src' \
+if PLUGIN_INSTALL_EXIT=1 PLUGIN_LIST_OUTPUT='i-have-adhd@i-have-adhd  not installed  0.3.0  src' \
   PATH="$bin:$PATH" "$script" codex i-have-adhd ayghri/i-have-adhd@main >/dev/null 2>&1; then
   fail "a failed codex install listed as not installed fails the run"
 else
@@ -137,7 +133,7 @@ else
 fi
 
 new_case
-if PLUGIN_EXIT=1 LIST_PLUGIN='' \
+if PLUGIN_INSTALL_EXIT=1 PLUGIN_LIST_OUTPUT='' \
   PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >/dev/null 2>&1; then
   fail "a failed claude install absent from the listing fails the run"
 else
@@ -145,7 +141,7 @@ else
 fi
 
 new_case
-if PLUGIN_EXIT=1 LIST_PLUGIN='  > i-have-adhd@i-have-adhd' \
+if PLUGIN_INSTALL_EXIT=1 PLUGIN_LIST_OUTPUT='  > i-have-adhd@i-have-adhd' \
   PATH="$bin:$PATH" "$script" claude adhd ayghri/i-have-adhd >/dev/null 2>&1; then
   fail "a failed claude install is not accepted on a substring match of another plugin"
 else
@@ -153,7 +149,7 @@ else
 fi
 
 new_case
-if PLUGIN_EXIT=1 LIST_PLUGIN='  > i-have-adhd@i-have-adhd' \
+if PLUGIN_INSTALL_EXIT=1 PLUGIN_LIST_OUTPUT='  > i-have-adhd@i-have-adhd' \
   PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >/dev/null 2>&1; then
   pass "a failed claude install is accepted when the listing shows that selector"
 else
@@ -161,7 +157,7 @@ else
 fi
 
 new_case
-if ADD_EXIT=1 LIST_MARKETPLACE="$(printf 'MARKETPLACE\tROOT\ni-have-adhd\t/tmp/x')" \
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_OUTPUT="$(printf 'MARKETPLACE\tROOT\ni-have-adhd\t/tmp/x')" \
 PATH="$bin:$PATH" "$script" codex i-have-adhd ayghri/i-have-adhd@main >"$work/out" 2>&1 &&
   grep -q '^codex plugin add i-have-adhd@i-have-adhd$' "$log"; then
   pass "a failed codex marketplace add is accepted when the listing shows the marketplace"
@@ -171,7 +167,7 @@ else
 fi
 
 new_case
-if ADD_EXIT=1 LIST_MARKETPLACE='MARKETPLACE	ROOT' \
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_OUTPUT='MARKETPLACE	ROOT' \
   PATH="$bin:$PATH" "$script" codex i-have-adhd ayghri/i-have-adhd@main >/dev/null 2>&1; then
   fail "a codex listing holding only its header is not a present marketplace"
 else
@@ -316,7 +312,7 @@ agy_listing() {
 }
 
 new_case
-if LIST_PLUGIN="$(agy_listing superpowers true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+if PLUGIN_LIST_OUTPUT="$(agy_listing superpowers true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
   [ "$(grep -cx 'agy plugin install https://github.com/obra/superpowers' "$log")" -eq 1 ] &&
   [ "$(grep -cx 'agy plugin list --json' "$log")" -eq 1 ]; then
   pass "agy installs from the GitHub URL and verifies the listing"
@@ -336,7 +332,7 @@ fi
 verify_missing_cli_fails agy superpowers obra/superpowers
 
 new_case
-if ! PLUGIN_EXIT=1 PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+if ! PLUGIN_INSTALL_EXIT=1 PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
   grep -qF 'install-plugin.sh: agy plugin step failed: agy plugin install https://github.com/obra/superpowers' "$work/out" &&
   ! grep -q 'plugin list' "$log"; then
   pass "a failing agy install fails in the shared format without listing"
@@ -346,7 +342,7 @@ else
 fi
 
 new_case
-if ! LIST_PLUGIN='[]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+if ! PLUGIN_LIST_OUTPUT='[]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
   grep -qF "install-plugin.sh: agy plugin 'superpowers' not found after installing obra/superpowers" "$work/out"; then
   pass "agy fails when the listing omits the plugin"
 else
@@ -355,7 +351,7 @@ else
 fi
 
 new_case
-if ! LIST_PLUGIN="$(agy_listing superpowers-extra true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+if ! PLUGIN_LIST_OUTPUT="$(agy_listing superpowers-extra true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
   grep -qF "'superpowers'" "$work/out"; then
   pass "agy fails when the listing has only a longer name"
 else
@@ -364,7 +360,7 @@ else
 fi
 
 new_case
-if ! LIST_EXIT=1 LIST_PLUGIN="$(agy_listing superpowers true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
+if ! PLUGIN_LIST_EXIT=1 PLUGIN_LIST_OUTPUT="$(agy_listing superpowers true)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1 &&
   grep -qF "'superpowers'" "$work/out"; then
   pass "agy fails when the listing command fails"
 else
@@ -373,7 +369,7 @@ else
 fi
 
 new_case
-if LIST_PLUGIN="$(agy_listing superpowers false)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
+if PLUGIN_LIST_OUTPUT="$(agy_listing superpowers false)" PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
   pass "agy accepts a disabled plugin"
 else
   fail "agy accepts a disabled plugin"
@@ -381,7 +377,7 @@ else
 fi
 
 new_case
-if LIST_PLUGIN='[{"name":"superpowers","enabled":true}]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
+if PLUGIN_LIST_OUTPUT='[{"name":"superpowers","enabled":true}]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
   pass "agy accepts compact JSON"
 else
   fail "agy accepts compact JSON"
@@ -389,7 +385,7 @@ else
 fi
 
 new_case
-if ! LIST_PLUGIN="$(agy_listing superXpowers true)" PATH="$bin:$PATH" "$script" agy super.powers obra/superpowers >"$work/out" 2>&1; then
+if ! PLUGIN_LIST_OUTPUT="$(agy_listing superXpowers true)" PATH="$bin:$PATH" "$script" agy super.powers obra/superpowers >"$work/out" 2>&1; then
   pass "agy compares the plugin name literally"
 else
   fail "agy compares the plugin name literally"
@@ -397,7 +393,7 @@ else
 fi
 
 new_case
-if ! LIST_PLUGIN='[{"name": "other", "skills": ["superpowers"]}]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
+if ! PLUGIN_LIST_OUTPUT='[{"name": "other", "skills": ["superpowers"]}]' PATH="$bin:$PATH" "$script" agy superpowers obra/superpowers >"$work/out" 2>&1; then
   pass "agy ignores a skill that shares the plugin name"
 else
   fail "agy ignores a skill that shares the plugin name"
