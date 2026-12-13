@@ -43,7 +43,7 @@ else
   cat "$test_root/out"
 fi
 
-for formula in opencode stow gitleaks pre-commit ruff jscpd; do
+for formula in opencode stow gitleaks beads pre-commit ruff jscpd; do
   if grep -q "^install .*\\b$formula\\b" "$log" && ! grep -q "^install --cask .*\\b$formula\\b" "$log"; then
     pass "$formula is installed as a formula"
   else
