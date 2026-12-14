@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+import json
+import subprocess
+
+
+def prime_context() -> str:
+    try:
+        result = subprocess.run(
+            ["bd", "prime", "--hook-json"],
+            capture_output=True,
+            text=True,
+        )
+        envelope = json.loads(result.stdout)
+        return envelope["hookSpecificOutput"]["additionalContext"] or ""
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def main() -> None:
+    context = prime_context()
+    if not context:
+        return
+    step = {"systemMessage": {"systemMessage": context}}
+    print(json.dumps({"injectSteps": [step]}))
+
+
+if __name__ == "__main__":
+    main()

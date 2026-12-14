@@ -1,0 +1,10 @@
+{
+  "beads": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "command -v beads-antigravity-prime >/dev/null || exit 0; beads-antigravity-prime"
+      }
+    ]
+  }
+}

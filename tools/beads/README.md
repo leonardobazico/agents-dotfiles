@@ -7,16 +7,13 @@ Probed on 2026-12-13 with `bd version 1.3.4 (Homebrew)`. Every probe ran with `H
 
 ### (a) `bd prime --hook-json` outside a beads repo
 
-It does not print nothing. In `$HOME` and in a git repo without `.beads/` it exits 0 and prints an empty-context
-SessionStart envelope:
+| Command | Where | Exit | Stdout |
+| -- | -- | -- | -- |
+| `bd prime --hook-json` | `$HOME` and a git repo without `.beads/` | 0 | `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":""}}` |
+| `echo '{}' \| bd codex-hook SessionStart` | `$HOME` and a git repo without `.beads/` | 0 | nothing (0 bytes stdout and stderr) |
 
-```json
-{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":""}}
-```
-
-Command: `cd "$HOME" && bd prime --hook-json; echo $?` and the same inside `git init`ed `plain/`. Exit is 0 in both. The
-envelope is valid hook JSON with empty context, so no wrapper is needed for correctness; a wrapper is needed only if the
-hook must print nothing at all.
+Verdict: no wrapper. Outside a beads project `bd prime --hook-json` exits 0 with an empty-context SessionStart envelope,
+which adds no context. Hook contract tests assert exit 0 and no non-empty `additionalContext`.
 
 ### (b) `bd setup codex` and `bd setup gemini`
 
@@ -54,6 +51,12 @@ hook must print nothing at all.
   }
 }
 ```
+
+Antigravity hook protocol (https://antigravity.google/docs/hooks.md): global file `~/.gemini/config/hooks.json`, shape
+`{"<name>": {"SessionStart": [{"type": "command", "command": ...}]}}`, matcher ignored. SessionStart stdout is
+`{"injectSteps":[{"systemMessage":{"systemMessage":"..."}}]}`, not the Claude `hookSpecificOutput` envelope, so
+`tools/beads/bin/beads-antigravity-prime` converts `bd prime --hook-json` output. The Gemini CLI shape above does not
+apply to Antigravity.
 
 `bd setup --help` lists `--global` for claude, codex, cursor, and mux only; gemini takes `--project`.
 

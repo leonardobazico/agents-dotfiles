@@ -24,6 +24,12 @@
             "command": "$HOME/.claude/hooks/superpowers-overrides",
             "shell": "bash",
             "async": false
+          },
+          {
+            "type": "command",
+            "command": "command -v bd >/dev/null || exit 0; bd prime --hook-json 2>/dev/null || true",
+            "shell": "bash",
+            "async": false
           }
         ]
       },
