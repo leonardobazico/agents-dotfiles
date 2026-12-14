@@ -4,6 +4,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SUPERPOWERS_SOURCE = "git+https://github.com/obra/superpowers.git#v7.0.2"
+BEADS_SOURCE = "opencode-beads@0.9.0"
 
 
 class OpenCodeConfigTests(unittest.TestCase):
@@ -12,7 +13,7 @@ class OpenCodeConfigTests(unittest.TestCase):
         self.assertEqual(config["$schema"], "https://opencode.ai/config.json")
         self.assertEqual(
             config["plugins"],
-            [f"superpowers@{SUPERPOWERS_SOURCE}"],
+            [f"superpowers@{SUPERPOWERS_SOURCE}", BEADS_SOURCE],
         )
         self.assertNotIn("plugin", config)
         self.assertNotIn("permission", config)
@@ -38,6 +39,10 @@ class OpenCodeConfigTests(unittest.TestCase):
         }
         self.assertIn(
             ("superpowers", "opencode", SUPERPOWERS_SOURCE, "manual"),
+            rows,
+        )
+        self.assertIn(
+            ("opencode-beads", "opencode", BEADS_SOURCE, "manual"),
             rows,
         )
         self.assertIn(
