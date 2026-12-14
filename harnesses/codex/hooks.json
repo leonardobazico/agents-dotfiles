@@ -6,7 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "rtk hook codex"
+            "command": "command -v rtk >/dev/null || exit 0; rtk hook codex",
+            "statusMessage": "Rewriting the command for rtk"
           }
         ]
       }

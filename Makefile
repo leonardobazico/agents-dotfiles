@@ -4,14 +4,13 @@ HARNESS_DIR := $(CURDIR)/harnesses
 AGENTS_MD_TARGETS := $(HOME)/.agents $(HOME)/.claude $(HOME)/.codex $(HOME)/.gemini/config
 SKILLS_TARGETS    := $(HOME)/.agents/skills $(HOME)/.claude/skills $(HOME)/.gemini/config/skills
 
-HARNESSES       := claude opencode
+HARNESSES       := claude opencode codex
 TARGET_claude   := $(HOME)/.claude
 TARGET_opencode := $(HOME)/.config/opencode
+TARGET_codex    := $(HOME)/.codex
 
 TOOLS_DIR        := $(CURDIR)/tools
-TOOLS            := rtk
-TOOL_TARGETS_rtk := codex
-TARGET_rtk_codex := $(HOME)/.codex
+TOOLS            :=
 
 STOW_PACKAGE         := $(CURDIR)/scripts/stow-package.sh
 INSTALL_DEPENDENCIES := $(CURDIR)/scripts/install-dependencies.sh
@@ -84,15 +83,11 @@ unlink-tools: ##@tools Unlink every tool package and restore backups
 relink-tools: ##@tools Relink every tool package (update after changes)
 	@$(foreach p,$(TOOL_PAIRS), $(STOW_PACKAGE) relink $(TOOLS_DIR)/$(p) $(TARGET_$(subst /,_,$(p))) && ) true
 
-setup-rtk: ##@rtk Install rtk integrations and link its tool package
+setup-rtk: ##@rtk Install rtk integrations
 	$(TOOLS_DIR)/rtk/setup-rtk.sh
-	@$(MAKE) link-tools TOOLS=rtk TARGET_rtk_codex="$(TARGET_rtk_codex)" || { \
-		status=$$?; echo "setup-rtk: partial setup; rtk configured but tool linking failed" >&2; exit $$status; }
 
 teardown-rtk: ##@rtk Remove rtk integrations and restore adopted files
 	$(TOOLS_DIR)/rtk/setup-rtk.sh --uninstall
-	@$(MAKE) unlink-tools TOOLS=rtk TARGET_rtk_codex="$(TARGET_rtk_codex)" || { \
-		status=$$?; echo "teardown-rtk: partial teardown; rtk removed but tool unlinking failed" >&2; exit $$status; }
 
 install-dependencies: ##@setup Install harness CLIs and repo tooling via Homebrew
 	$(INSTALL_DEPENDENCIES)

@@ -206,6 +206,7 @@ Each `harnesses/<name>/` package stows to exactly one target:
 | -- | -- |
 | `harnesses/claude` | `~/.claude` |
 | `harnesses/opencode` | `~/.config/opencode` |
+| `harnesses/codex` | `~/.codex` |
 
 Targets are not derivable from the harness name: OpenCode reads `~/.config/opencode`, not `~/.opencode`.
 

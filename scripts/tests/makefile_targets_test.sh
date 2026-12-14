@@ -63,14 +63,21 @@ else
   fail "link-all links the committed hook without installing rtk or running init"
 fi
 
-for target in link-tools unlink-tools relink-tools; do
-  plan="$(make -C "$repo_root" -n "$target" TOOLS=rtk TARGET_rtk_codex=/tmp/probe 2>&1)"
-  if printf '%s' "$plan" | grep -q "stow-package.sh ${target%%-*} .*tools/rtk/codex /tmp/probe"; then
-    pass "$target stows the rtk codex package"
+for action in link relink unlink; do
+  plan="$(make -C "$repo_root" -n "$action-harnesses" HARNESSES=codex TARGET_codex=/tmp/probe 2>&1)"
+  if printf '%s' "$plan" | grep -q "stow-package.sh $action .*harnesses/codex /tmp/probe"; then
+    pass "$action-harnesses delegates the codex package to TARGET_codex"
   else
-    fail "$target stows the rtk codex package"
+    fail "$action-harnesses delegates the codex package to TARGET_codex"
   fi
 done
+
+plan="$(make -C "$repo_root" -n setup-rtk 2>&1)"
+if printf '%s' "$plan" | grep -q 'link-tools'; then
+  fail "setup-rtk does not link tool packages"
+else
+  pass "setup-rtk does not link tool packages"
+fi
 
 for probe in "TOOLS=rtk TOOL_TARGETS_rtk=" "TOOLS=bogus"; do
   # shellcheck disable=SC2086

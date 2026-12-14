@@ -2,9 +2,10 @@ import json
 import pathlib
 import shutil
 import subprocess
+import tempfile
 import unittest
 
-HOOKS_JSON = pathlib.Path(__file__).resolve().parents[1] / "codex/hooks.json"
+HOOKS_JSON = pathlib.Path(__file__).resolve().parents[3] / "harnesses/codex/hooks.json"
 REAL_RTK = shutil.which("rtk")
 
 
@@ -34,14 +35,18 @@ def run_codex_hook(**extra) -> str:
 
 class CommittedHookTests(unittest.TestCase):
     def test_committed_hook_calls_the_native_codex_processor(self):
-        self.assertEqual(hook_command(), "rtk hook codex")
+        self.assertTrue(hook_command().endswith("rtk hook codex"))
 
-    def test_hook_command_is_bare_so_an_absent_rtk_is_unresolvable(self):
-        self.assertTrue(
-            hook_command().startswith("rtk "),
-            "the hook command no longer invokes rtk directly; "
-            "revisit tools/rtk/README.md",
-        )
+    def test_hook_command_exits_zero_without_rtk(self):
+        with tempfile.TemporaryDirectory() as empty_path:
+            result = subprocess.run(
+                ["/bin/bash", "-c", hook_command()],
+                env={"PATH": empty_path},
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
 
 
 @unittest.skipUnless(REAL_RTK, "rtk not installed")
