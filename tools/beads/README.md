@@ -87,3 +87,11 @@ and `bd where` exits 1 with `No active beads workspace found.`. `bd -C <repo> me
 `bd-guard` is best-effort on inline command text. It misses `--body-file` writes, global flags that take a value before
 the subcommand (`bd --db <path> create ...`), and quoted subcommands (`bd "remember" ...`). `make beads-push` (export,
 gitleaks, and a home-path scan) is the backstop.
+
+## beads-push
+
+`make beads-push` is the only sanctioned way to sync the private beads store. It exports every record with
+`bd export --all` to a temp file, scans it with `gitleaks dir --redact --no-banner`, and greps it for `/Users/<name>`
+and `/home/<name>` paths. Only when all three pass does it run `bd dolt push --remote private`. Any failure exits 1 with
+`beads-push: refused: <reason>`, and the temp export is always removed. Gitleaks output is discarded, so a finding never
+prints the secret.

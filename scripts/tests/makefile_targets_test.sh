@@ -196,6 +196,13 @@ else
   pass "link-all leaves tool packages alone"
 fi
 
+plan="$(make -C "$repo_root" -n beads-push 2>&1)"
+if printf '%s' "$plan" | grep -q 'tools/beads/beads-push.sh'; then
+  pass "beads-push calls the guarded script"
+else
+  fail "beads-push calls the guarded script (got: $plan)"
+fi
+
 beads_bin="$test_root/beads-stubs"
 beads_agy="$test_root/beads-agy"
 beads_local_bin="$test_root/beads-local-bin"

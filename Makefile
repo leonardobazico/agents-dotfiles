@@ -38,7 +38,7 @@ TOOL_PAIRS = $(foreach t,$(TOOLS),$(if $(TOOL_TARGETS_$(t)),,$(error no TOOL_TAR
 	link-tools unlink-tools relink-tools \
 	link-all unlink-all relink-all \
 	setup-rtk teardown-rtk \
-	setup-beads teardown-beads \
+	setup-beads teardown-beads beads-push \
 	setup-usage \
 	install-dependencies \
 	setup-dev \
@@ -108,6 +108,9 @@ setup-beads: ##@beads Install or upgrade bd and link its tool packages
 	$(TOOLS_DIR)/beads/setup-beads.sh
 	@$(MAKE) link-tools TOOLS=beads TARGET_beads_antigravity="$(TARGET_beads_antigravity)" TARGET_beads_bin="$(TARGET_beads_bin)" || { \
 		status=$$?; echo "setup-beads: partial setup; bd installed but tool linking failed" >&2; exit $$status; }
+
+beads-push: ##@beads Push the private beads store after a secret and home-path scan
+	$(TOOLS_DIR)/beads/beads-push.sh
 
 teardown-beads: ##@beads Unlink beads tool packages and restore adopted files
 	$(TOOLS_DIR)/beads/setup-beads.sh --uninstall
