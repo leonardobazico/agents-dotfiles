@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+import json
+import re
+import sys
+
+WRITE_COMMAND = re.compile(
+    r"(^|[\s;&|(`\"'/])bd(\s+-\S+)*\s+(create|update|remember|comment|close)\b"
+)
+FILE_ARGUMENT = re.compile(r"--(body-)?file(=|\s+)\S+")
+HOME_PATH = re.compile(r"/(Users|home)/[^/\s\"']+")
+SECRETS = [
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{36}"),
+    re.compile(r"xox[baprs]-[A-Za-z0-9-]+"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9]{20,}"),
+]
+QUOTES = "\"'"
+BLOCK_MESSAGE = (
+    "bd-guard: blocked a beads write containing a home path or secret. "
+    "Use repo-relative paths and name secrets by reference."
+)
+BLOCKED_EXIT_CODE = 2
+
+
+def open_quote_at(command: str, position: int) -> str | None:
+    quote = None
+    for char in command[:position]:
+        if quote is None and char in QUOTES:
+            quote = char
+        elif char == quote:
+            quote = None
+    return quote
+
+
+def is_segment_end(command: str, index: int) -> bool:
+    return command[index] in ";|\n" or command.startswith("&&", index)
+
+
+def segment_from(command: str, start: int) -> str:
+    enclosing_quote = open_quote_at(command, start)
+    quote = enclosing_quote
+    for index in range(start, len(command)):
+        char = command[index]
+        if enclosing_quote and char == enclosing_quote:
+            return command[start:index]
+        if quote is None and char in QUOTES:
+            quote = char
+        elif char == quote:
+            quote = None
+        if quote in (None, enclosing_quote) and is_segment_end(command, index):
+            return command[start:index]
+    return command[start:]
+
+
+def write_segments(command: str) -> list[str]:
+    return [
+        segment_from(command, match.start() + len(match.group(1)))
+        for match in WRITE_COMMAND.finditer(command)
+    ]
+
+
+def is_blocked_segment(segment: str) -> bool:
+    scanned = FILE_ARGUMENT.sub("", segment)
+    return any(rule.search(scanned) for rule in [HOME_PATH, *SECRETS])
+
+
+def contains_blocked_write(command: str) -> bool:
+    return any(is_blocked_segment(segment) for segment in write_segments(command))
+
+
+def read_command() -> str:
+    try:
+        return json.load(sys.stdin)["tool_input"]["command"]
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
+def main() -> int:
+    command = read_command()
+    if not isinstance(command, str) or not contains_blocked_write(command):
+        return 0
+    print(BLOCK_MESSAGE, file=sys.stderr)
+    return BLOCKED_EXIT_CODE
+
+
+if __name__ == "__main__":
+    sys.exit(main())

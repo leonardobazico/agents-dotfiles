@@ -81,3 +81,9 @@ Without `--key` the key is generated from the content. `bd remember <existing-ke
 `bd` walks up from the cwd. From `<repo>/a/b/c`, `bd memories` returns the repo's memories and `bd where` prints
 `<repo>/.beads`. From a sibling directory outside the repo, `bd memories` exits 1 with `Error: no beads database found`
 and `bd where` exits 1 with `No active beads workspace found.`. `bd -C <repo> memories` works from anywhere.
+
+## bd-guard limits
+
+`bd-guard` is best-effort on inline command text. It misses `--body-file` writes, global flags that take a value before
+the subcommand (`bd --db <path> create ...`), and quoted subcommands (`bd "remember" ...`). `make beads-push` (export,
+gitleaks, and a home-path scan) is the backstop.

@@ -8,6 +8,11 @@
             "type": "command",
             "command": "command -v rtk >/dev/null || exit 0; rtk hook codex",
             "statusMessage": "Rewriting the command for rtk"
+          },
+          {
+            "type": "command",
+            "command": "command -v bd-guard >/dev/null || exit 0; bd-guard",
+            "statusMessage": "Checking beads writes for secrets and home paths"
           }
         ]
       }

@@ -77,6 +77,10 @@
           {
             "type": "command",
             "command": "rtk hook claude"
+          },
+          {
+            "type": "command",
+            "command": "command -v bd-guard >/dev/null || exit 0; bd-guard"
           }
         ]
       }
