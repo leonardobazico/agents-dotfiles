@@ -79,7 +79,7 @@ else
   pass "setup-rtk does not link tool packages"
 fi
 
-for probe in "TOOLS=rtk TOOL_TARGETS_rtk=" "TOOLS=bogus"; do
+for probe in "TOOLS=beads TOOL_TARGETS_beads=" "TOOLS=bogus"; do
   # shellcheck disable=SC2086
   if plan="$(make -C "$repo_root" -n link-tools $probe 2>&1)"; then
     fail "link-tools fails loudly for $probe (exited 0: $plan)"
@@ -174,6 +174,14 @@ else
   pass "link-all leaves setup-git-for-agy alone"
 fi
 
+plan="$(make -C "$repo_root" -n link-tools TOOLS=beads TARGET_beads_antigravity=/tmp/a TARGET_beads_bin=/tmp/b 2>&1)"
+if printf '%s' "$plan" | grep -q 'tools/beads/antigravity /tmp/a' &&
+  printf '%s' "$plan" | grep -q 'tools/beads/bin /tmp/b'; then
+  pass "link-tools stows the beads antigravity and bin packages"
+else
+  fail "link-tools stows the beads antigravity and bin packages (got: $plan)"
+fi
+
 plan="$(make -C "$repo_root" -n link-tools TARGET_usage_bin=/tmp/u 2>&1)"
 if printf '%s' "$plan" | grep -q 'tools/usage/bin /tmp/u'; then
   pass "link-tools stows the usage bin package"
@@ -186,6 +194,38 @@ if printf '%s' "$plan" | grep -q 'tools/'; then
   fail "link-all leaves tool packages alone"
 else
   pass "link-all leaves tool packages alone"
+fi
+
+beads_bin="$test_root/beads-stubs"
+beads_agy="$test_root/beads-agy"
+beads_local_bin="$test_root/beads-local-bin"
+mkdir -p "$beads_bin"
+for command_name in brew bd; do
+  printf '#!/bin/sh\nexit 0\n' >"$beads_bin/$command_name"
+  chmod +x "$beads_bin/$command_name"
+done
+beads_make() {
+  PATH="$beads_bin:$PATH" make -C "$repo_root" "$1" \
+    TARGET_beads_antigravity="$beads_agy" TARGET_beads_bin="$beads_local_bin" >/dev/null 2>&1
+}
+beads_links_present() {
+  [ -L "$beads_agy/hooks.json" ] && [ -L "$beads_local_bin/bd-guard" ] &&
+    [ -L "$beads_local_bin/beads-antigravity-prime" ]
+}
+if beads_make setup-beads && beads_links_present &&
+  beads_make setup-beads && beads_links_present &&
+  [ -z "$(find "$beads_agy" "$beads_local_bin" -name '*.bak')" ]; then
+  pass "setup-beads links the beads packages and a rerun adds no backups"
+else
+  fail "setup-beads links the beads packages and a rerun adds no backups"
+fi
+
+if beads_make teardown-beads &&
+  [ ! -e "$beads_agy/hooks.json" ] && [ ! -e "$beads_local_bin/bd-guard" ] &&
+  [ ! -e "$beads_local_bin/beads-antigravity-prime" ]; then
+  pass "teardown-beads removes the beads links"
+else
+  fail "teardown-beads removes the beads links"
 fi
 
 if [ "$failures" -ne 0 ]; then

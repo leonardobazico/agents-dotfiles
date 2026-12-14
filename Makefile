@@ -10,7 +10,11 @@ TARGET_opencode := $(HOME)/.config/opencode
 TARGET_codex    := $(HOME)/.codex
 
 TOOLS_DIR        := $(CURDIR)/tools
-TOOLS            := usage
+TOOLS            := beads usage
+
+TOOL_TARGETS_beads       := antigravity bin
+TARGET_beads_antigravity := $(HOME)/.gemini/config
+TARGET_beads_bin         := $(HOME)/.local/bin
 
 TOOL_TARGETS_usage    := bin opencode
 TARGET_usage_bin      := $(HOME)/.local/bin
@@ -34,6 +38,7 @@ TOOL_PAIRS = $(foreach t,$(TOOLS),$(if $(TOOL_TARGETS_$(t)),,$(error no TOOL_TAR
 	link-tools unlink-tools relink-tools \
 	link-all unlink-all relink-all \
 	setup-rtk teardown-rtk \
+	setup-beads teardown-beads \
 	setup-usage \
 	install-dependencies \
 	setup-dev \
@@ -98,6 +103,16 @@ setup-rtk: ##@rtk Install rtk integrations
 
 teardown-rtk: ##@rtk Remove rtk integrations and restore adopted files
 	$(TOOLS_DIR)/rtk/setup-rtk.sh --uninstall
+
+setup-beads: ##@beads Install or upgrade bd and link its tool packages
+	$(TOOLS_DIR)/beads/setup-beads.sh
+	@$(MAKE) link-tools TOOLS=beads TARGET_beads_antigravity="$(TARGET_beads_antigravity)" TARGET_beads_bin="$(TARGET_beads_bin)" || { \
+		status=$$?; echo "setup-beads: partial setup; bd installed but tool linking failed" >&2; exit $$status; }
+
+teardown-beads: ##@beads Unlink beads tool packages and restore adopted files
+	$(TOOLS_DIR)/beads/setup-beads.sh --uninstall
+	@$(MAKE) unlink-tools TOOLS=beads TARGET_beads_antigravity="$(TARGET_beads_antigravity)" TARGET_beads_bin="$(TARGET_beads_bin)" || { \
+		status=$$?; echo "teardown-beads: partial teardown; tool unlinking failed" >&2; exit $$status; }
 
 install-dependencies: ##@setup Install harness CLIs and repo tooling via Homebrew
 	$(INSTALL_DEPENDENCIES)
