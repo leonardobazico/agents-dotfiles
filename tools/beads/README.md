@@ -103,7 +103,8 @@ in the main checkout covers every linked worktree (checked on Claude Code 2.1.35
 - `--shared` needs a clean working tree. It writes no `AGENTS.md`, `CLAUDE.md` or harness files; a teammate who wants
   them runs `bd setup`.
 - Teammates get a shared store's issues only after `bd dolt push`. Until then `--adopt` refuses in their clone instead
-  of creating an empty store.
+  of creating an empty store. If an agent session already left an empty database there, `--adopt` moves it to a temp
+  directory and prints where.
 - A refusal exits 1, names the fix, and changes nothing. A failed `bd init` removes what it created.
 - A bare repo that has only linked worktrees is not supported, because it has no main checkout.
 
@@ -126,7 +127,7 @@ It does not cover:
 - OpenCode, Antigravity, GitHub MCP tools and `gh api`
 - `git commit -F`, `gh --body-file`, and messages written in an editor
 - a directory held in a shell variable
-- an id inside a quoted `bd` command
+- a custom id with more than one hyphen after the prefix, such as `api-login-fix`
 - branch names
 
 A `commit-msg` git hook would cover more, but it would clash with the hooks of the team's own repo.
@@ -212,8 +213,6 @@ the hand-maintained `AGENTS.md`. The issue prefix defaults to the directory name
 A new empty GitHub repo needs one initial commit on `main` before the first push: Dolt cannot push to a git remote with
 no branch.
 
-Second machine:
-
 Second machine: run `make beads-join` after `make setup-beads`. It asks for the private remote's git URL (or reads
 `BEADS_PRIVATE_REMOTE`), so the address stays out of this public repo, then runs
 `bd init --stealth --skip-hooks --skip-agents`, adds the remote as `private`, pulls, and ends with `beads-init --adopt`.
@@ -264,6 +263,9 @@ Older versions of `make setup-beads` wrote `memories = false` under `[features]`
 the earlier value in `${XDG_STATE_HOME:-~/.local/state}/agents-dotfiles/beads-native-memory.json`. `make setup-beads`
 and `make teardown-beads` both run `native_memory.py restore`, which puts that value back and deletes the record.
 Without a record they change nothing. A config they cannot edit safely is left alone, with a message naming the key.
+
+Turning native memory off leaves the files Claude already wrote in place. To move them into the repo's store, start
+`/migrate-memory-to-beads` in that repo. It is optional and works on one repo at a time.
 
 ## Upgrading a machine set up before beads became opt-in
 
