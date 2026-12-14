@@ -22,6 +22,14 @@ def session_hook_commands() -> dict[str, str]:
     }
 
 
+CODEX_COMPACTION_EVENTS = ("PreCompact", "PostCompact", "UserPromptSubmit")
+
+
+def codex_hook_command(event: str) -> str:
+    codex = json.loads((REPO / "harnesses/codex/hooks.json").read_text())
+    return codex["hooks"][event][0]["hooks"][0]["command"]
+
+
 def run_hook(command: str, cwd: str, home: str, path: str | None = None):
     env = {**os.environ, "HOME": home, "XDG_CONFIG_HOME": home, "CODEX_HOME": home}
     if path is not None:
@@ -99,6 +107,49 @@ class SessionHookContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "")
 
+    def init_stealth_beads_project(self) -> str:
+        repo = self.make_dir("project", git=True)
+        subprocess.run(
+            ["bd", "init", "--stealth", "--skip-hooks", "--skip-agents"],
+            cwd=repo,
+            env={**os.environ, "HOME": self.home, "XDG_CONFIG_HOME": self.home},
+            check=True,
+            capture_output=True,
+        )
+        return repo
+
+    def test_codex_compaction_hooks_add_no_context_without_bd(self):
+        empty_path = self.make_dir("empty-path")
+        for event in CODEX_COMPACTION_EVENTS:
+            with self.subTest(event=event):
+                result = run_hook(
+                    codex_hook_command(event),
+                    self.root.as_posix(),
+                    self.home,
+                    empty_path,
+                )
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+
+    @unittest.skipUnless(REAL_BD, "bd not installed")
+    def test_codex_compaction_hooks_add_no_context_outside_a_beads_project(self):
+        for kind, cwd in (
+            ("git", self.make_dir("plain-git", git=True)),
+            ("non-git", self.make_dir("plain-dir")),
+        ):
+            for event in CODEX_COMPACTION_EVENTS:
+                with self.subTest(kind=kind, event=event):
+                    result = run_hook(codex_hook_command(event), cwd, self.home)
+                    self.assert_adds_no_context(result, "codex")
+
+    @unittest.skipUnless(REAL_BD, "bd not installed")
+    def test_codex_restores_context_on_the_first_prompt_after_compaction(self):
+        repo = self.init_stealth_beads_project()
+        run_hook(codex_hook_command("PostCompact"), repo, self.home)
+        result = run_hook(codex_hook_command("UserPromptSubmit"), repo, self.home)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotEqual(added_context(result.stdout, "codex"), "")
+
     @unittest.skipUnless(REAL_BD, "bd not installed")
     def test_hook_adds_no_context_outside_a_beads_project(self):
         for kind, cwd in (
@@ -113,14 +164,7 @@ class SessionHookContractTests(unittest.TestCase):
 
     @unittest.skipUnless(REAL_BD, "bd not installed")
     def test_hook_emits_context_in_a_beads_subdirectory(self):
-        repo = self.make_dir("project", git=True)
-        subprocess.run(
-            ["bd", "init", "--stealth", "--skip-hooks", "--skip-agents"],
-            cwd=repo,
-            env={**os.environ, "HOME": self.home, "XDG_CONFIG_HOME": self.home},
-            check=True,
-            capture_output=True,
-        )
+        repo = self.init_stealth_beads_project()
         nested = pathlib.Path(repo, "sub", "dir")
         nested.mkdir(parents=True)
         for harness, command in session_hook_commands().items():

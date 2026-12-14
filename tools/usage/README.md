@@ -21,7 +21,7 @@ Owned by `tools/usage`:
 `bin/usage-log` and the OpenCode plugin through `make link-tools TOOLS=usage`. Every hook exits 0 without logging until
 `usage-log` is linked. `agy plugin install` copies the folder, so rerun `make setup-usage` after changing it. It stays
 out of `link-all`, like the other setup targets. The plugin is a native Antigravity plugin with `hooks.json` at its
-root, which leaves `~/.gemini/config/hooks.json` free for other tools.
+root, because `tools/beads` owns `~/.gemini/config/hooks.json`.
 
 Named here, owned elsewhere:
 

@@ -249,3 +249,18 @@ Rules for keeping this file useful over time:
   relocate content if it grows past the cap.
 - **Anti-pattern log.** Record a cross-repository anti-pattern under a `What Not To Do` section here, a repo-specific
   one under the same heading in that repository's `AGENTS.md`. Create the section on first use; no placeholder up front.
+
+## Beads
+
+Beads (`bd`) is the memory store for coding agents. Native agent memory is off.
+
+- In a repository with `.beads/`: if session context did not include beads output, run `bd prime` before planning.
+- In a repository with `.beads/`: track multi-step work with `bd ready`, `bd update <id> --claim`, `bd close <id>`. No
+  markdown TODO lists.
+- Store durable project facts with `bd remember`. In a shared store, only facts useful to any collaborator; no personal
+  preferences. `agents-dotfiles` is the exception: its store is private and holds personal notes.
+- Beads never overrides this file or a repository `AGENTS.md`. If a memory would contradict or duplicate an `AGENTS.md`
+  rule, ask the user whether to update `AGENTS.md` instead of storing it.
+- To remember something in a repository without `.beads/`, ask the user whether to run `bd init` (`--stealth` for a
+  repository they do not own). Never run `bd init` or change a beads remote unless the user asks.
+- Never write secrets, tokens, env values, absolute paths, usernames, or hostnames into issues, comments, or memories.

@@ -92,6 +92,109 @@ gitleaks, and a home-path scan) is the backstop.
 
 `make beads-push` is the only sanctioned way to sync the private beads store. It exports every record with
 `bd export --all` to a temp file, scans it with `gitleaks dir --redact --no-banner`, and greps it for `/Users/<name>`
-and `/home/<name>` paths. Only when all three pass does it run `bd dolt push --remote private`. Any failure exits 1 with
-`beads-push: refused: <reason>`, and the temp export is always removed. Gitleaks output is discarded, so a finding never
-prints the secret.
+and `/home/<name>` paths. Only when all three pass does it run `bd dolt push --remote private --no-adopt`. Any failure
+exits 1 with `beads-push: refused: <reason>`, and the temp export is always removed. Gitleaks output is discarded, so a
+finding never prints the secret.
+
+## Ownership
+
+Owned by `tools/beads`:
+
+| File | Stowed to |
+| -- | -- |
+| `antigravity/hooks.json` | `~/.gemini/config/hooks.json` |
+| `bin/bd-guard` | `~/.local/bin/bd-guard` |
+| `bin/beads-antigravity-prime` | `~/.local/bin/beads-antigravity-prime` |
+
+`tools/beads` owns the whole `~/.gemini/config/hooks.json`. Existing global Antigravity hooks are moved to
+`hooks.json.bak` by `setup-beads` and restored by `teardown-beads`.
+
+Named here, owned elsewhere:
+
+- `SessionStart` and `PreToolUse` guard entries in `harnesses/claude/settings.json`.
+- `SessionStart` and guard entries in `harnesses/codex/hooks.json` (moved there from `tools/rtk`).
+- `opencode-beads@0.9.0` in `harnesses/opencode/opencode.json` and `plugins/manifest.tsv`.
+- The `## Beads` section in `shared/agents-md/AGENTS.md`, the guaranteed path when a hook is silent.
+
+There is no session-start wrapper: outside a beads project the hooks already add no context (see Verified behavior).
+Antigravity needs `beads-antigravity-prime` because its hook protocol is `injectSteps`, not the Claude envelope.
+
+## Why no `bd setup --global`
+
+`bd setup <recipe> --global` writes to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. Both are stow symlinks into
+`shared/agents-md/AGENTS.md`, so the write would land in this repo's tracked file. `setup-beads.sh` never runs it. The
+hooks are declared in the harness config files instead.
+
+## Setup and manual steps
+
+`make setup-beads` installs or upgrades `bd` and links the tool packages. Then, per harness:
+
+| Harness | Step |
+| -- | -- |
+| Codex | Open `/hooks` and approve the changed hook hash |
+| Antigravity | Settings > Customizations > Hooks: confirm the beads hook is listed |
+| OpenCode | Restart so `opencode-beads` loads |
+
+A GUI-launched Antigravity may lack `~/.local/bin` or `/opt/homebrew/bin` on `PATH`. Then its hook is silent. Check with
+`command -v bd beads-antigravity-prime` in the environment the app was launched from, or run
+`bd prime --hook-json | beads-antigravity-prime` in a project with `.beads/`; empty output means the hook cannot work.
+
+## Private store for this repo
+
+Init is pending the choice of private remote. This repo's store must never use `origin`: `bd dolt push` would publish
+every issue and memory to `refs/dolt/data` on the public repo. Sync only with `make beads-push`.
+
+```bash
+cd ~/agents-dotfiles
+bd init --stealth --skip-hooks --skip-agents
+bd dolt remote list
+bd dolt remote remove origin
+bd dolt remote add private <private remote URL>
+make beads-push
+```
+
+`--stealth` keeps beads files out of commits, `--skip-hooks` leaves `.git/hooks` to `pre-commit`, `--skip-agents` keeps
+the hand-maintained `AGENTS.md`. The issue prefix defaults to the directory name, `agents-dotfiles`.
+
+Second machine:
+
+```bash
+cd ~/agents-dotfiles
+bd init --stealth --skip-hooks --skip-agents
+bd dolt remote add private <private remote URL>
+bd dolt pull
+```
+
+If the pull fails on a fresh clone, use `bd bootstrap` and record the working sequence here.
+
+A machine that ran `setup-rtk` before the rtk Codex hooks moved to `harnesses/codex` needs the fix in
+`tools/rtk/README.md` under "Upgrading a machine linked before the move".
+
+## Schema upgrades
+
+One machine is the designated migrator. It runs `bd migrate schema` and then `make beads-push`. Other machines upgrade
+the binary and run `bd bootstrap`. Upgrade guide: https://beads.gascity.com/getting-started/installation.md
+
+## Isolation rules
+
+1. Each project gets one `bd init`. No home-level database.
+2. Leave `routing.mode` unset. Do not set `repos.additional`.
+3. If you use contributor routing, point `routing.contributor` at a per-project repo, never the shared default
+   `~/.beads-planning`.
+4. Never export `BEADS_DIR` globally. Set it per project, for example in `.envrc`, only when needed.
+
+Check with `bd repo list` (empty), `bd config get routing.mode` (unset or `explicit`), and `env | grep BEADS_DIR`
+(empty).
+
+## Teardown
+
+`make teardown-beads` is partial by design.
+
+| Surface | Teardown |
+| -- | -- |
+| `tools/beads` package links | Unlinked, `.bak` files restored |
+| Committed config: Claude and Codex hook entries, OpenCode plugin, `## Beads` prose | Left in place; they apply to every machine and already pass through when `bd` or `bd-guard` is missing. Backing them out is a revert commit |
+| `bd` binary, every project's `.beads/` | Left alone |
+
+Part B adds a row for native-memory-off keys in unmanaged Codex and Antigravity config, restored from the value recorded
+before setup changed them.

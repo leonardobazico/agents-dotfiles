@@ -89,8 +89,8 @@ ref, and an unpinned row needs the listing to show no ref. Anything else fails.
 ### OpenCode
 
 The OpenCode `i-have-adhd` package has no loadable plugin entry point, so its manifest installer copies the skill and
-slash command and nothing else. Superpowers is a plugin package loaded through OpenCode V2's `plugins` field; this repo
-records it as `manual` in the manifest and pins it in `harnesses/opencode/opencode.json`:
+slash command and nothing else. Superpowers and `opencode-beads` are plugin packages loaded through OpenCode V2's
+`plugins` field; this repo records them as `manual` in the manifest and pins them in `harnesses/opencode/opencode.json`:
 
 | Source in the checkout | Destination |
 | -- | -- |

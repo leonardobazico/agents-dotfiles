@@ -222,6 +222,16 @@ Adding a tool costs a directory plus three Makefile variables, with no new recip
 harnesses in `TOOL_TARGETS_<name>`, and define one `TARGET_<name>_<harness>` per harness. A tool listed in `TOOLS` with
 no `TOOL_TARGETS_<name>` fails the tool targets loudly rather than linking nothing.
 
+## Beads
+
+This repo's beads store is private and syncs to a private Dolt remote, never to the public `origin`.
+
+- Sync with `make beads-push`, never with a bare `bd dolt push`.
+- `bd remember` holds repo maintenance facts (for example why a stow target is shaped a certain way) and personal notes.
+  It does not hold what belongs in a tool README.
+- Decisions a future human reader needs still go in `docs/` or a tool README. Beads is working memory, not
+  documentation.
+
 ## Plugins
 
 `plugins/manifest.tsv` declares every plugin and harness pair: its source, and whether this repo installs it.
@@ -232,8 +242,8 @@ Read `plugins/README.md` before changing anything a plugin touches. It lists the
 repo names but does not own, and why there is no uninstall target.
 
 OpenCode's `i-have-adhd` auto row installs by copying the skill and command out of a pinned checkout rather than stowing
-them. Superpowers is a manual package loaded through V2's `plugins` field in `harnesses/opencode/opencode.json`;
-`plugins/README.md` names the copy destinations.
+them. Superpowers and `opencode-beads` are manual packages loaded through V2's `plugins` field in
+`harnesses/opencode/opencode.json`; `plugins/README.md` names the copy destinations.
 
 Plugin state is imperative and machine-local, so stow cannot own it. One exception leaks into the repo:
 `claude plugin marketplace add` and `claude plugin install` write `extraKnownMarketplaces` and `enabledPlugins` into
