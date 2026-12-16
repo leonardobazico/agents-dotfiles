@@ -3,15 +3,8 @@ set -uo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 script="$repo_root/scripts/install-dependencies.sh"
-test_root="$(mktemp -d)"
-trap 'rm -rf "$test_root"' EXIT
-failures=0
-
-pass() { echo "ok: $1"; }
-fail() {
-  echo "FAIL: $1" >&2
-  failures=$((failures + 1))
-}
+# shellcheck source=scripts/tests/support.sh
+source "$repo_root/scripts/tests/support.sh"
 
 # A stub brew records every invocation so the package lists can be asserted
 # without installing anything.
@@ -110,8 +103,4 @@ else
   fail "a missing brew fails naming Homebrew (got: $out)"
 fi
 
-if [ "$failures" -ne 0 ]; then
-  echo "$failures failure(s)"
-  exit 1
-fi
-echo "all install-dependencies cases passed"
+report_results install-dependencies

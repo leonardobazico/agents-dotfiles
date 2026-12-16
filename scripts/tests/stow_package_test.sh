@@ -3,16 +3,9 @@ set -uo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 stow_package="$repo_root/scripts/stow-package.sh"
-test_root="$(mktemp -d)"
-trap 'rm -rf "$test_root"' EXIT
-failures=0
+# shellcheck source=scripts/tests/support.sh
+source "$repo_root/scripts/tests/support.sh"
 case_number=0
-
-pass() { echo "ok: $1"; }
-fail() {
-  echo "FAIL: $1" >&2
-  failures=$((failures + 1))
-}
 
 new_case() {
   case_number=$((case_number + 1))
@@ -105,8 +98,4 @@ else
   cat "$output"
 fi
 
-if [ "$failures" -ne 0 ]; then
-  echo "$failures failure(s)"
-  exit 1
-fi
-echo "all stow-package cases passed"
+report_results stow-package

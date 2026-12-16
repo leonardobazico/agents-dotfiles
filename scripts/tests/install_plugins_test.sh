@@ -3,16 +3,9 @@ set -uo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 script="$repo_root/scripts/install-plugins.sh"
-test_root="$(mktemp -d)"
-trap 'rm -rf "$test_root"' EXIT
-failures=0
+# shellcheck source=scripts/tests/support.sh
+source "$repo_root/scripts/tests/support.sh"
 case_number=0
-
-pass() { echo "ok: $1"; }
-fail() {
-  echo "FAIL: $1" >&2
-  failures=$((failures + 1))
-}
 
 # A stub installer records the arguments of every row acted on, so the manifest
 # can be asserted without touching a harness CLI.
@@ -134,8 +127,4 @@ else
   fail "an installer that reads stdin does not swallow the remaining rows (log: $(cat "$log"))"
 fi
 
-if [ "$failures" -ne 0 ]; then
-  echo "$failures failure(s)"
-  exit 1
-fi
-echo "all install-plugins cases passed"
+report_results install-plugins
