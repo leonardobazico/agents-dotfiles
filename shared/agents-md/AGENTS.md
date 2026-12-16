@@ -129,6 +129,8 @@ Per-stack examples, as `avoid -> stub with -> real infrastructure`:
 - Prefer **descriptive, intention-revealing names** over flag-style names.
   - `hasAvailableCapacity` instead of `flag`.
   - `foodPictures` instead of `pictures`.
+- Prefer **full names over acronyms and abbreviations** in identifiers, prefixes, branch names, and labels
+  (`dotfiles-a1b2`, not `df-a1b2`). Keep only abbreviations that are the established name of a thing (`URL`, `JSON`).
 - Avoid `else if` and cascading `if/else` chains. Prefer early returns and guard clauses to keep control flow flat.
 - Apply functional programming basics where practical: pure functions, immutability, compose small transformations,
   isolate side effects at boundaries.
