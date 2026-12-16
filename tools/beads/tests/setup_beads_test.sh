@@ -41,7 +41,9 @@ new_case() {
 }
 
 run_setup() {
-  BREW_LOG="$case_dir/brew.log" BD_LOG="$case_dir/bd.log" PATH="$bin:/usr/bin:/bin" \
+  mkdir -p "$case_dir/home" "$case_dir/state"
+  HOME="$case_dir/home" XDG_STATE_HOME="$case_dir/state" \
+    BREW_LOG="$case_dir/brew.log" BD_LOG="$case_dir/bd.log" PATH="$bin:/usr/bin:/bin" \
     bash "$script" "$@" >"$case_dir/out" 2>&1
 }
 
@@ -133,6 +135,39 @@ if [ "$first" -eq 0 ] && [ "$second" -eq 0 ]; then
   pass "rerun is idempotent"
 else
   fail "rerun is idempotent (exits $first, $second)"
+fi
+
+new_case restores-codex-memory-key
+make_brew_stub "$bin" 0
+make_bd_stub "$bin"
+codex_config="$case_dir/home/.codex/config.toml"
+state_file="$case_dir/state/agents-dotfiles/beads-native-memory.json"
+mkdir -p "$(dirname "$codex_config")" "$(dirname "$state_file")"
+printf 'model = "x"\n' >"$case_dir/config.before"
+printf 'model = "x"\n\n[features]\nmemories = false\n' >"$codex_config"
+printf '%s' '{".codex/config.toml": {"features.memories": {"prior": null, "appended": "\n[features]\nmemories = false\n"}}}' \
+  >"$state_file"
+run_setup
+status=$?
+if [ "$status" -eq 0 ] && cmp -s "$case_dir/config.before" "$codex_config" && [ ! -e "$state_file" ]; then
+  pass "setup restores the codex memory key an older setup changed"
+else
+  fail "setup restores the codex memory key an older setup changed (exit $status: $(cat "$codex_config"))"
+fi
+
+new_case leaves-codex-config-alone
+make_brew_stub "$bin" 0
+make_bd_stub "$bin"
+codex_config="$case_dir/home/.codex/config.toml"
+mkdir -p "$(dirname "$codex_config")"
+printf 'model = "x"\n\n[features]\nmemories = true\n' >"$codex_config"
+cp "$codex_config" "$case_dir/config.before"
+run_setup
+status=$?
+if [ "$status" -eq 0 ] && cmp -s "$case_dir/config.before" "$codex_config"; then
+  pass "setup leaves a codex config it never changed alone"
+else
+  fail "setup leaves a codex config it never changed alone (exit $status: $(cat "$codex_config"))"
 fi
 
 new_case bad-mode

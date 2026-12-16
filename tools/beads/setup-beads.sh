@@ -51,5 +51,14 @@ ensure_current_bd() {
   upgrade_bd
 }
 
-[ "$mode" = "--uninstall" ] && exit 0
+native_memory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/native_memory.py"
+native_memory_state="${XDG_STATE_HOME:-$HOME/.local/state}/agents-dotfiles/beads-native-memory.json"
+
+restore_native_memory() {
+  python3 "$native_memory" restore --home "$HOME" --state "$native_memory_state" ||
+    echo "setup-beads: native memory restore incomplete; continuing" >&2
+}
+
+restore_native_memory
+[ "$mode" = install ] || exit 0
 ensure_current_bd

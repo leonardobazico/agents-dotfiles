@@ -227,6 +227,7 @@ no `TOOL_TARGETS_<name>` fails the tool targets loudly rather than linking nothi
 This repo's beads store is private and syncs to a private Dolt remote, never to the public `origin`.
 
 - Sync with `make beads-push`, never with a bare `bd dolt push`.
+- Run `beads-init --adopt` once per clone, so native memory stays off here.
 - `bd remember` holds repo maintenance facts (for example why a stow target is shaped a certain way) and personal notes.
   It does not hold what belongs in a tool README.
 - Decisions a future human reader needs still go in `docs/` or a tool README. Beads is working memory, not

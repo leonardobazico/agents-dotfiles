@@ -110,8 +110,8 @@ in the main checkout covers every linked worktree (checked on Claude Code 2.1.35
 ## bd-guard limits
 
 `bd-guard` is best-effort on inline command text. It misses `--body-file` writes, global flags that take a value before
-the subcommand (`bd --db <path> create ...`), and quoted subcommands (`bd "remember" ...`). `make beads-push` (export,
-gitleaks, and a home-path scan) is the backstop.
+the subcommand (`bd --db <path> create ...`), quoted subcommands (`bd "remember" ...`), and a write split with a
+backslash-newline line continuation. `make beads-push` (export, gitleaks, and a home-path scan) is the backstop.
 
 ### Issue ids in stealth repos
 
@@ -212,6 +212,8 @@ the hand-maintained `AGENTS.md`. The issue prefix defaults to the directory name
 A new empty GitHub repo needs one initial commit on `main` before the first push: Dolt cannot push to a git remote with
 no branch.
 
+Second machine:
+
 Second machine: run `make beads-join` after `make setup-beads`. It asks for the private remote's git URL (or reads
 `BEADS_PRIVATE_REMOTE`), so the address stays out of this public repo, then runs
 `bd init --stealth --skip-hooks --skip-agents`, adds the remote as `private`, pulls, and ends with `beads-init --adopt`.
@@ -243,8 +245,30 @@ Check with `bd repo list` (empty), `bd config get routing.mode` (unset or `expli
 | Surface | Teardown |
 | -- | -- |
 | `tools/beads` package links | Unlinked, `.bak` files restored |
-| Committed config: Claude and Codex hook entries, OpenCode plugin, `## Beads` prose | Left in place; they apply to every machine and already pass through when `bd` or `bd-guard` is missing. Backing them out is a revert commit |
+| `memories` key an older setup wrote in `~/.codex/config.toml` | Restored from its record, then the record is deleted |
+| `autoMemoryEnabled` in each repo's `.claude/settings.local.json` | Left in place. Delete the line to turn native memory back on there |
+| Committed config: Claude and Codex hook entries, OpenCode plugin | Left in place; they apply to every machine and already pass through when the beads commands are missing. Backing them out is a revert commit |
 | `bd` binary, every project's `.beads/` | Left alone |
 
-Part B adds a row for native-memory-off keys in unmanaged Codex and Antigravity config, restored from the value recorded
-before setup changed them.
+## Native memory
+
+Native agent memory is on by default. A repo that opts in turns it off for itself:
+
+| Harness | In a repo with beads | Elsewhere |
+| -- | -- | -- |
+| Claude Code | Off, through the repo's `.claude/settings.local.json` (see Opting a repo in) | On, Claude Code's own default |
+| Codex | Not managed per repo. Codex memories are off by default upstream | Same |
+| Antigravity, OpenCode | No native memory setting found | Same |
+
+Older versions of `make setup-beads` wrote `memories = false` under `[features]` in `~/.codex/config.toml` and recorded
+the earlier value in `${XDG_STATE_HOME:-~/.local/state}/agents-dotfiles/beads-native-memory.json`. `make setup-beads`
+and `make teardown-beads` both run `native_memory.py restore`, which puts that value back and deletes the record.
+Without a record they change nothing. A config they cannot edit safely is left alone, with a message naming the key.
+
+## Upgrading a machine set up before beads became opt-in
+
+1. `git pull` in this repo.
+2. `make setup-beads`, which links the new commands and restores the Codex key.
+3. `beads-init --adopt` in the main checkout of each repo that has `.beads/`. Until then, Claude Code uses native memory
+   and beads side by side there.
+4. In Codex, open `/hooks` and approve the changed hooks.
