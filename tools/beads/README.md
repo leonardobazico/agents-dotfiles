@@ -156,16 +156,13 @@ make beads-push
 `--stealth` keeps beads files out of commits, `--skip-hooks` leaves `.git/hooks` to `pre-commit`, `--skip-agents` keeps
 the hand-maintained `AGENTS.md`. The issue prefix defaults to the directory name, `agents-dotfiles`.
 
-Second machine:
+A new empty GitHub repo needs one initial commit on `main` before the first push: Dolt cannot push to a git remote with
+no branch.
 
-```bash
-cd ~/agents-dotfiles
-bd init --stealth --skip-hooks --skip-agents
-bd dolt remote add private <private remote URL>
-bd dolt pull
-```
-
-If the pull fails on a fresh clone, use `bd bootstrap` and record the working sequence here.
+Second machine: run `make beads-join` after `make setup-beads`. It asks for the private remote's git URL (or reads
+`BEADS_PRIVATE_REMOTE`), so the address stays out of this public repo, then runs
+`bd init --stealth --skip-hooks --skip-agents`, adds the remote as `private`, and pulls. It refuses when `.beads/`
+already exists.
 
 A machine that ran `setup-rtk` before the rtk Codex hooks moved to `harnesses/codex` needs the fix in
 `tools/rtk/README.md` under "Upgrading a machine linked before the move".

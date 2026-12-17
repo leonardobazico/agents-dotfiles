@@ -3,15 +3,8 @@ set -uo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
 script="$repo_root/tools/beads/beads-push.sh"
-test_root="$(mktemp -d)"
-trap 'rm -rf "$test_root"' EXIT
-failures=0
-
-pass() { echo "ok: $1"; }
-fail() {
-  echo "FAIL: $1" >&2
-  failures=$((failures + 1))
-}
+# shellcheck source=scripts/tests/support.sh
+source "$repo_root/scripts/tests/support.sh"
 
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "skip: gitleaks not installed"
@@ -107,8 +100,4 @@ else
   fail "clean export pushes once to private (status $status, log: $(cat "$case_dir/bd.log"))"
 fi
 
-if [ "$failures" -ne 0 ]; then
-  echo "$failures failure(s)"
-  exit 1
-fi
-echo "all beads-push cases passed"
+report_results beads-push

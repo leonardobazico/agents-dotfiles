@@ -112,6 +112,9 @@ setup-beads: ##@beads Install or upgrade bd and link its tool packages
 beads-push: ##@beads Push the private beads store after a secret and home-path scan
 	$(TOOLS_DIR)/beads/beads-push.sh
 
+beads-join: ##@beads Join this machine to the private beads store (asks for its git URL)
+	$(TOOLS_DIR)/beads/join-private-store.sh
+
 teardown-beads: ##@beads Unlink beads tool packages and restore adopted files
 	$(TOOLS_DIR)/beads/setup-beads.sh --uninstall
 	@$(MAKE) unlink-tools TOOLS=beads TARGET_beads_antigravity="$(TARGET_beads_antigravity)" TARGET_beads_bin="$(TARGET_beads_bin)" || { \

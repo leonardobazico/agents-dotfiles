@@ -3,15 +3,8 @@ set -uo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
 script="$repo_root/tools/beads/setup-beads.sh"
-test_root="$(mktemp -d)"
-trap 'rm -rf "$test_root"' EXIT
-failures=0
-
-pass() { echo "ok: $1"; }
-fail() {
-  echo "FAIL: $1" >&2
-  failures=$((failures + 1))
-}
+# shellcheck source=scripts/tests/support.sh
+source "$repo_root/scripts/tests/support.sh"
 
 make_brew_stub() {
   local dir="$1" beads_formula_installed="$2"
@@ -151,8 +144,4 @@ else
   fail "unknown mode exits 2 (exit $status)"
 fi
 
-if [ "$failures" -ne 0 ]; then
-  echo "$failures failure(s)"
-  exit 1
-fi
-echo "all setup-beads cases passed"
+report_results setup-beads
