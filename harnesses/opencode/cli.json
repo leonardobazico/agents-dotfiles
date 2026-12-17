@@ -19,5 +19,8 @@
   },
   "terminal": {
     "copy": "manual"
+  },
+  "keybinds": {
+    "messages.copy": "super+c"
   }
 }
