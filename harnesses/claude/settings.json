@@ -35,7 +35,10 @@
     "sales@synced": false,
     "marketing@synced": false,
     "productivity@synced": false,
-    "cowork-plugin-management@synced": false
+    "cowork-plugin-management@synced": false,
+    "data@synced": false,
+    "pdf-viewer@synced": false,
+    "write-adr@synced": false
   },
   "extraKnownMarketplaces": {
     "i-have-adhd": {
