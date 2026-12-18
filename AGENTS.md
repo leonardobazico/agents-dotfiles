@@ -8,50 +8,15 @@ distribute them to agent tool discovery paths.
 
 ## Repository Structure
 
-```
-agents-dotfiles/
-├── AGENTS.md         - This file (repo maintenance guide)
-├── Makefile          - GNU Stow-based distribution targets
-├── scripts/          - Helper scripts called by the Makefile
-├── shared/           - Packages stowed to many targets
-│   ├── agents-md/    - Default agent instruction files
-│   │   ├── AGENTS.md - Canonical default agent instructions
-│   │   └── CLAUDE.md - Symlink alias to `AGENTS.md`
-│   └── skills/       - Custom agent skills (source of truth)
-│       └── <skill-name>/
-│           ├── SKILL.md  - Skill instructions (required)
-│           └── ...       - Supporting files (optional)
-├── harnesses/        - Packages stowed to exactly one target each
-│   └── <harness>/
-├── tools/            - Per-tool integrations, stowed per harness
-│   └── <tool-name>/
-│       ├── README.md     - What the tool owns and what it only names
-│       ├── <harness>/    - Files this tool owns in that harness's target
-│       └── tests/
-├── plugins/          - Plugin declaration (not stowed, installed by the harness CLIs)
-│   ├── README.md     - What the package owns and what it only names
-│   └── manifest.tsv  - Every plugin and harness pair
-├── templates/        - Prompt templates (not stowed, referenced by absolute path)
-│   └── *.md
-└── docs/
-    ├── plans/        - Implementation plans
-    └── specs/        - Design specifications
-```
-
 Packages are grouped by how they are distributed. `shared/` holds content that is byte-identical across harnesses and
 fans out to several target directories. `harnesses/<name>/` holds config unique to one tool and stows to exactly one
 target.
 
-## Prerequisites
-
-- [GNU Stow](https://www.gnu.org/software/stow/) (`brew install stow`)
-
 ## Dependencies
 
-`make install-dependencies` installs the harness CLIs and the repo toolchain: the `opencode`, `stow`, `gitleaks`,
-`pre-commit`, `ruff`, and `jscpd` formulae and the `claude-code`, `codex`, and `antigravity-cli` casks through Homebrew,
-then `habit-hooks[python]` and `deptry` as `uv` tools. Those two come from PyPI because the habit-hooks tap publishes no
-bottle attestation and `deptry` has no formula. The lists live in `scripts/install-dependencies.sh` rather than in
+`make install-dependencies` installs the harness CLIs and the repo toolchain listed in
+`scripts/install-dependencies.sh`. `habit-hooks[python]` and `deptry` come from PyPI as `uv` tools because the
+habit-hooks tap publishes no bottle attestation and `deptry` has no formula. The lists live in the script rather than in
 Makefile variables, because no recipe loops over them.
 
 `brew install` exits 0 for an already-installed package, so the target is re-runnable. Like `setup-rtk`, it stays out of
@@ -81,17 +46,13 @@ Set up a fresh clone with one command. It runs `make install-dependencies`, then
 make setup-dev
 ```
 
-That wires three stages, named by `default_install_hook_types`: `pre-commit` for the formatters, linters, and test
-suites, `commit-msg` for the conventional-commit check, and `pre-push` for a full-history secret scan.
-
 Normal subjects require `type(scope): subject`; breaking changes use `type(scope)!: subject`. Use any lowercase
 alphanumeric scope with single hyphens; use `repo` across areas. Examples: `feat(skills): add reviewer support`,
 `chore(pre-commit): update hooks`, `docs(repo): clarify workflow`. The `commit-msg` hook enforces scopes. `fixup!`,
 `squash!`, and `amend!` bypass this check; `committed` still validates them.
 
-Secret scanning runs at repo level rather than relying on a machine-global git hook, so a fresh clone is protected:
-`gitleaks git --staged --no-banner` on every commit and `gitleaks git --no-banner` over the whole history on every push.
-Install `gitleaks` (`brew install gitleaks`) or both hooks fail.
+Secret scanning runs at repo level rather than relying on a machine-global git hook, so a fresh clone is protected.
+Install `gitleaks` or both gitleaks hooks fail.
 
 Run the full repo pass when you first set it up or need to recheck everything:
 
@@ -99,23 +60,14 @@ Run the full repo pass when you first set it up or need to recheck everything:
 pre-commit run --all-files
 ```
 
-Markdown is auto-formatted by the hooks. The Makefile is validated, not auto-formatted, in this initial setup.
+`.editorconfig` is the single source of indentation. `editorconfig-checker` runs last and fails on anything the
+formatters left behind, including heredoc bodies, which `shfmt` never touches.
 
-`.editorconfig` is the single source of indentation: 2 spaces by default, 4 for Python, tabs for the Makefile. `shfmt`
-reads it and rewrites shell scripts, `pretty-format-json` rewrites JSON to match, and `shellcheck` fails on shell
-findings without fixing them. `editorconfig-checker` runs last over every text file and fails on anything the formatters
-left behind, including heredoc bodies, which `shfmt` never touches.
+A skill whose tests use only the standard library puts `*_test.py` files in `scripts/tests/` and `scripts/run_tests.sh`
+discovers them. A skill that needs third-party packages gets its own runner and hook, as `count-tokens` does.
 
-Two local hooks run the test suites: `shared/skills/count-tokens/scripts/run_tests.sh` (Python) and
-`scripts/run_tests.sh` (shell and Python tests for repository scripts, tools, and skill scripts). A skill whose tests
-use only the standard library puts `*_test.py` files in `scripts/tests/` and `scripts/run_tests.sh` discovers them. A
-skill that needs third-party packages gets its own runner and hook, as `count-tokens` does.
-
-A third local hook, ordered first so its coaching precedes the raw linter output, runs `habit-hooks --since HEAD`, which
-checks the uncommitted work (staged, unstaged, and untracked) for structural smells such as oversized functions and
-duplication. `.habit-hooks/config.toml` enables the `python` and `generic` plugins; `.jscpd.json` points the duplication
-check at the repo's Python and shell instead of jscpd's default `src/`; `.habit-hooks/snooze.json` holds the findings
-that predate the hook. A missing detector fails the run rather than passing it.
+`habit-hooks --since HEAD` runs first so its coaching precedes the raw linter output. `.habit-hooks/snooze.json` holds
+the findings that predate the hook. A missing detector fails the run rather than passing it.
 
 Use `pre-commit autoupdate` when intentionally refreshing hook versions. Note that `additional_dependencies` pins (e.g.
 `mdformat-frontmatter`) are not touched by `autoupdate` and need to be bumped manually.
@@ -296,13 +248,7 @@ Skills are distributed to three paths via GNU Stow:
 - **`~/.claude/skills/`**: Discovered by Claude Code (also by OpenCode and Copilot as a secondary path).
 - **`~/.gemini/config/skills/`**: Discovered by Antigravity.
 
-Each skill directory in `shared/skills/` becomes a symlink at the target paths. For example:
-
-```
-~/.agents/skills/ask-agents-for-feedback -> <repo>/shared/skills/ask-agents-for-feedback
-~/.claude/skills/ask-agents-for-feedback -> <repo>/shared/skills/ask-agents-for-feedback
-~/.gemini/config/skills/ask-agents-for-feedback -> <repo>/shared/skills/ask-agents-for-feedback
-```
+Each skill directory in `shared/skills/` becomes a symlink at the target paths.
 
 Templates in `templates/` are not stowed. Reference them by absolute path
 (`/Users/<user>/agents-dotfiles/templates/...`).
