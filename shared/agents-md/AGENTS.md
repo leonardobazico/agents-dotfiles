@@ -173,6 +173,18 @@ inside a unit you are already editing, pick one of three (comments elsewhere in 
 Vertical, happy-path-first planning turns work into demonstrable slices instead of partial infrastructure across
 multiple layers.
 
+## Enforcement Order
+
+Put every rule, setup step, and migration at the highest level that works. Each lower level costs more to keep true:
+
+1. Architecture: make the wrong state impossible (one owner, one supported way, one source of truth).
+2. Deterministic checks and scripts: types, lints, tests, CI, and a tested script for every mechanical step. A failing
+   check names the fix.
+3. Prose: a skill or `AGENTS.md` rule, only for judgment calls. Skills call the scripts.
+4. Human steps: only where a human must act (credentials, approvals, UI).
+
+When the user corrects a repeated mistake, fix it at the highest level that works, not with another rule.
+
 ## Code Review Mindset
 
 A review mindset informs engineering judgment at all times and becomes explicit when the user asks for review. When
