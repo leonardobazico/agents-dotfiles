@@ -11,3 +11,7 @@ pstack	claude	cursor/plugins	auto
 pstack	codex	cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218	auto
 pstack	agy	cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218	auto
 pstack	opencode	cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218	auto
+cursor-team-kit	claude	cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218	auto
+cursor-team-kit	codex	cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218	auto
+cursor-team-kit	agy	cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218	auto
+cursor-team-kit	opencode	cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218	auto

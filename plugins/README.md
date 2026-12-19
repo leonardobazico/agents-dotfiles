@@ -10,6 +10,7 @@ way `make setup-rtk` drives `rtk init`.
 | -- | -- |
 | `manifest.tsv` | Every plugin and harness pair: source, and whether this repo installs it |
 | `<plugin>/<harness>.md` | Adapter for a Cursor plugin on a harness its authors do not ship for (see Adapted plugins) |
+| `<plugin>/skills.txt` | Skills of a plugin installed as plain skill folders on every harness (see Subset plugins) |
 
 `scripts/install-plugins.sh` parses the manifest and delegates each `auto` row to `scripts/install-plugin.sh`, which
 owns the per-harness CLI sequence.
@@ -41,6 +42,11 @@ OpenCode.
 A row separated by spaces instead of tabs, a row with the wrong column count, and an unknown `install` value each fail
 naming the file and line rather than installing nothing quietly.
 
+Plugins from one repo share its checkout and can name each other's skills, so their pinned refs must agree. When two
+`auto` rows for different plugins pin the same `owner/repo` to different refs, the run fails before it installs any row,
+naming both lines. One plugin can still pin a different ref per harness, as `i-have-adhd` does. Unpinned rows and
+sources that are not `owner/repo` are exempt.
+
 ## Per-harness commands
 
 | Harness | Commands |
@@ -50,6 +56,8 @@ naming the file and line rather than installing nothing quietly.
 | `codex` | `codex plugin marketplace add <source>`, then `codex plugin add <plugin>@<marketplace>` |
 | `opencode` | `git clone`/`git fetch` plus `git checkout <ref>` into `.cache/plugins/<repo>`, then two file copies |
 | anything else | fails, naming the harness, changing nothing |
+
+Rows of adapted and subset plugins replace these commands, as their sections below describe.
 
 Antigravity (`agy`) installs directly from the GitHub URL and replaces an existing installation in place with exit code
 `0`, so a non-zero install exit fails the run without a listing fallback. After a successful install,
@@ -112,6 +120,42 @@ overwrite a skill folder it did not create, and a rerun removes skills a new pst
 manifest `@ref` edit followed by `make install-plugins`. Each adapter is ours to keep in step with pstack's Cursor
 names.
 
+## Subset plugins
+
+pstack sends agents to three skills from Cursor's `cursor-team-kit` plugin: `deslop`, `control-ui`, and `control-cli`. A
+file at `plugins/<plugin>/skills.txt` marks every harness row of that plugin as a subset install. The file lists one
+skill name per line, and `#` comments and blank lines are ignored. A plugin with both `skills.txt` and an adapter fails,
+naming both.
+
+For a subset row, `scripts/install-plugin.sh` pins the checkout from the row's `owner/repo@ref`. That is the same
+`.cache/plugins/<repo>` checkout that pstack's adapted rows use. Then `scripts/install_skill_subset.py` copies each
+listed `<plugin>/skills/<name>/` folder into the skills directory of the harness. No harness plugin CLI runs, so nothing
+is written to `harnesses/claude/settings.json`, and each skill keeps its plain name, such as `/deslop`. The Antigravity
+ban on pinned refs applies to `agy plugin install` alone, so subset rows can pin a ref on `agy`.
+
+| Harness | Skills directory |
+| -- | -- |
+| `claude` | `~/.claude/skills` |
+| `codex` | `~/.agents/skills` |
+| `agy` | `~/.gemini/config/skills` |
+| `opencode` | `<config>/skills` |
+
+The installer lists what it copied in a ledger, `<skills dir>/.<plugin>-installed-skills.txt`. It refuses to overwrite a
+skill folder that the ledger does not list, including a stow symlink from `shared/skills/`. A rerun removes the skills
+that a `skills.txt` edit dropped and copies the listed ones again. pstack's OpenCode install runs the same code in
+`scripts/skill_installer.py`, with its ledger at `<config>/pstack/installed-skills.txt`.
+
+Before it copies anything, the installer runs the subset check. The check reads every `*.md` file under
+`harness/pstack/claude-code` in the same checkout: skills, agents, docs, and `README.md`. It fails when one of those
+files names a skill of the plugin that `skills.txt` leaves out, and it lists each name with the file that mentions it. A
+name counts only inside backticks, with or without a leading `/`, such as `` `deslop` `` or `` `/deslop` ``.
+
+The check is valid only while pstack and `cursor-team-kit` pin the same ref. The ref agreement rule in The manifest
+section keeps the two refs equal. To bump the ref, edit every pinned `cursor/plugins` row together. That run fails on
+the subset check until `skills.txt` lists every `cursor-team-kit` skill that the new pstack names. pstack's `claude` row
+installs unpinned from the marketplace, so the check covers the pinned pstack, which can differ from the copy Claude
+Code runs.
+
 ## Named, not owned
 
 These surfaces belong to the harnesses. Change them where they are.
@@ -138,7 +182,7 @@ the manifest can stay declarative for Claude Code while the registry stays machi
 Every plugin here is a default. Removing one is a deliberate act done through the harness's own CLI (for example,
 `agy plugin uninstall <plugin>` for Antigravity), followed by dropping its manifest row. OpenCode has no CLI for it, so
 there the deliberate act is deleting `<config>/skills/<plugin>/` and `<config>/commands/<plugin>.md`, then dropping the
-row.
+row. To remove one skill of a subset plugin, drop its name from `skills.txt` and rerun `make install-plugins`.
 
 ## Test seams
 
@@ -146,5 +190,6 @@ row.
 overrides the manifest path, and `PLUGIN_INSTALLER` overrides the per-row installer. Production runs set neither.
 
 `scripts/install-plugin.sh` reads `PLUGIN_CACHE_DIR` so its OpenCode cases clone into a temporary directory instead of
-`.cache/plugins`, and `PLUGIN_ADAPTER_DIR` so its adapted cases read fixture adapters instead of `plugins/`. Production
-runs set neither.
+`.cache/plugins`, and `PLUGIN_ADAPTER_DIR` so its adapted and subset cases read fixture adapters and `skills.txt` files
+instead of `plugins/`. Production runs set neither. Subset cases set `HOME` and unset `XDG_CONFIG_HOME`, so every skills
+directory lands in a temporary directory.
