@@ -9,6 +9,7 @@ way `make setup-rtk` drives `rtk init`.
 | File | Purpose |
 | -- | -- |
 | `manifest.tsv` | Every plugin and harness pair: source, and whether this repo installs it |
+| `<plugin>/<harness>.md` | Adapter for a Cursor plugin on a harness its authors do not ship for (see Adapted plugins) |
 
 `scripts/install-plugins.sh` parses the manifest and delegates each `auto` row to `scripts/install-plugin.sh`, which
 owns the per-harness CLI sequence.
@@ -89,6 +90,28 @@ Upstream's always-on mode is deliberately not installed: it needs the vendor-plu
 its own, which the V2 `permissions` rule for `skill` with effect `ask` in `harnesses/opencode/opencode.json` keeps
 visible by asking first.
 
+## Adapted plugins
+
+pstack is a Cursor plugin whose authors ship a Claude Code build and nothing else. A file at
+`plugins/<plugin>/<harness>.md` marks that harness's row as adapted: the installer pins the checkout from the row's
+`owner/repo@ref`, takes the Claude Code build at `harness/<plugin>/claude-code`, and
+`scripts/assemble_adapted_plugin.py` copies it into `.cache/plugins/adapted/<harness>/`. The copy drops the Claude Code
+adapter and subagent files, adds `<harness>.md` as `docs/harness/<harness>.md`, and repoints each skill's "In Claude
+Code, read the adapter" line at it. Assembly fails when no skill carries that line, because upstream changed its wording
+and every skill would lose its adapter silently.
+
+| Harness | Installs from | Invocation |
+| -- | -- | -- |
+| `codex` | local marketplace `agents-dotfiles-adapted` at `.cache/plugins/adapted/codex` | `$pstack:<name>` |
+| `agy` | `agy plugin install .cache/plugins/adapted/agy/<plugin>` | `/<name>` |
+| `opencode` | copies into `<config>/skills/<name>/` and `<config>/<plugin>/`, tracked in `installed-skills.txt` | `skill` tool |
+
+Antigravity hides a skill marked `disable-model-invocation: true` from slash commands as well as from the model, so its
+copy drops that flag; Antigravity then lists every pstack skill to the model. The OpenCode installer refuses to
+overwrite a skill folder it did not create, and a rerun removes skills a new pstack version dropped. Updating is a
+manifest `@ref` edit followed by `make install-plugins`. Each adapter is ours to keep in step with pstack's Cursor
+names.
+
 ## Named, not owned
 
 These surfaces belong to the harnesses. Change them where they are.
@@ -123,4 +146,5 @@ row.
 overrides the manifest path, and `PLUGIN_INSTALLER` overrides the per-row installer. Production runs set neither.
 
 `scripts/install-plugin.sh` reads `PLUGIN_CACHE_DIR` so its OpenCode cases clone into a temporary directory instead of
-`.cache/plugins`. Production runs set it, like the other two, never.
+`.cache/plugins`, and `PLUGIN_ADAPTER_DIR` so its adapted cases read fixture adapters instead of `plugins/`. Production
+runs set neither.

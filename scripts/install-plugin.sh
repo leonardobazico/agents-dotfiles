@@ -25,33 +25,28 @@ if ! [[ "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
   exit 1
 fi
 
-if [ "$harness" = agy ] && [[ "$source_ref" == *@* ]]; then
-  echo "install-plugin.sh: agy does not support pinned refs in '$source_ref'" >&2
-  exit 1
-fi
+script_dir="$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)"
+config_root="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+cache_root="${PLUGIN_CACHE_DIR:-$script_dir/../.cache/plugins}"
+adapter="${PLUGIN_ADAPTER_DIR:-$script_dir/../plugins}/$plugin/$harness.md"
+checkout="$cache_root/${repo##*/}"
 
-if [ "$harness" = opencode ]; then
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-  config_root="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
-  cache_root="${PLUGIN_CACHE_DIR:-$script_dir/../.cache/plugins}"
-  checkout="$cache_root/${repo##*/}"
-  ref="HEAD"
+stage() {
+  local name="$1"
+  shift
+  if ! "$@"; then
+    echo "install-plugin.sh: $harness $name step failed: $*" >&2
+    exit 1
+  fi
+}
+
+prepare_checkout() {
+  local ref="HEAD"
   case "$source_ref" in *@*) ref="${source_ref##*@}" ;; esac
-
   if ! command -v git >/dev/null 2>&1; then
     echo "install-plugin.sh: git is not on PATH; run 'make install-dependencies' first" >&2
     exit 1
   fi
-
-  stage() {
-    local name="$1"
-    shift
-    if ! "$@"; then
-      echo "install-plugin.sh: opencode $name step failed: $*" >&2
-      exit 1
-    fi
-  }
-
   if [ -d "$checkout/.git" ]; then
     stage fetch git -C "$checkout" fetch --quiet --tags origin
   else
@@ -59,6 +54,33 @@ if [ "$harness" = opencode ]; then
     stage clone git clone --quiet "https://github.com/$repo" "$checkout"
   fi
   stage checkout git -C "$checkout" checkout --quiet --force "$ref"
+}
+
+# A Cursor plugin with our adapter for this harness installs from a tree assembled out of its Claude Code build.
+if [ "$harness" != claude ] && [ -f "$adapter" ]; then
+  prepare_checkout
+  tree="$checkout/harness/$plugin/claude-code"
+  if [ ! -d "$tree" ]; then
+    echo "install-plugin.sh: $harness assemble step failed: harness/$plugin/claude-code is absent from the checkout" >&2
+    exit 1
+  fi
+  install_path="$(stage assemble python3 "$script_dir/assemble_adapted_plugin.py" assemble "$harness" "$tree" "$adapter" "$cache_root/adapted/$harness")"
+  case "$harness" in
+  opencode)
+    stage install python3 "$script_dir/assemble_adapted_plugin.py" install-opencode "$install_path" "$config_root"
+    exit 0
+    ;;
+  esac
+  ADAPTED_INSTALL_PATH="$install_path"
+fi
+
+if [ -z "${ADAPTED_INSTALL_PATH:-}" ] && [ "$harness" = agy ] && [[ "$source_ref" == *@* ]]; then
+  echo "install-plugin.sh: agy does not support pinned refs in '$source_ref'" >&2
+  exit 1
+fi
+
+if [ "$harness" = opencode ]; then
+  prepare_checkout
 
   replace_file_atomically() {
     local src="$1" dest="$2"
@@ -83,6 +105,9 @@ if ! command -v "$harness" >/dev/null 2>&1; then
 fi
 
 marketplace="${repo##*/}"
+if [ -n "${ADAPTED_INSTALL_PATH:-}" ]; then
+  marketplace=agents-dotfiles-adapted
+fi
 selector="$plugin@$marketplace"
 
 # A marketplace's name comes from its own manifest, not its repo (cursor/plugins is cursor-plugins).
@@ -133,7 +158,9 @@ ensure() {
 
 case "$harness" in
 agy)
-  if ! agy plugin install "https://github.com/$repo"; then
+  if [ -n "${ADAPTED_INSTALL_PATH:-}" ]; then
+    stage plugin agy plugin install "$ADAPTED_INSTALL_PATH"
+  elif ! agy plugin install "https://github.com/$repo"; then
     echo "install-plugin.sh: agy plugin step failed: agy plugin install https://github.com/$repo" >&2
     exit 1
   fi
@@ -151,6 +178,9 @@ claude)
   ensure plugin claude plugin install "$selector" --scope user --yes
   ;;
 codex)
+  if [ -n "${ADAPTED_INSTALL_PATH:-}" ]; then
+    source_ref="$ADAPTED_INSTALL_PATH"
+  fi
   ensure marketplace codex plugin marketplace add "$source_ref"
   ensure plugin codex plugin add "$selector"
   ;;

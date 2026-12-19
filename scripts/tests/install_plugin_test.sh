@@ -403,4 +403,65 @@ else
   cat "$work/out" "$log"
 fi
 
+new_adapted_case() {
+  new_case
+  fixture="$work/fixture"
+  cache="$work/cache"
+  home="$work/home"
+  adapters="$work/adapters"
+  tree="$fixture/harness/pstack/claude-code"
+  mkdir -p "$tree/skills/swarm" "$tree/docs/harness" "$adapters/pstack" "$home"
+  printf '{"name": "pstack", "version": "1.0.0", "description": "d"}\n' >"$tree/plugin.json"
+  printf 'claude adapter\n' >"$tree/docs/harness/claude-code.md"
+  printf '%s\n' 'In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Claude Code.' >"$tree/skills/swarm/SKILL.md"
+  for harness in codex agy opencode; do printf '# %s adapter\n' "$harness" >"$adapters/pstack/$harness.md"; done
+  write_stub_git
+}
+
+run_adapted() {
+  env PATH="$bin:$PATH" HOME="$home" PLUGIN_CACHE_DIR="$cache" PLUGIN_ADAPTER_DIR="$adapters" \
+    "$script" "$1" pstack cursor/plugins@abc123 >"$work/out" 2>&1
+}
+
+new_adapted_case
+if run_adapted codex &&
+  grep -q 'checkout --quiet --force abc123$' "$log" &&
+  grep -qx "codex plugin marketplace add $cache/adapted/codex" "$log" &&
+  grep -qx 'codex plugin add pstack@agents-dotfiles-adapted' "$log" &&
+  grep -qF '[the Codex adapter]' "$cache/adapted/codex/pstack/skills/swarm/SKILL.md"; then
+  pass "codex installs an adapted plugin from a local marketplace"
+else
+  fail "codex installs an adapted plugin from a local marketplace"
+  cat "$work/out" "$log"
+fi
+
+new_adapted_case
+if PLUGIN_LIST_OUTPUT='[{"name": "pstack", "enabled": true}]' run_adapted agy &&
+  grep -qx "agy plugin install $cache/adapted/agy/pstack" "$log" &&
+  [ -f "$cache/adapted/agy/pstack/docs/harness/agy.md" ]; then
+  pass "agy installs an adapted plugin from its assembled folder, pinned ref included"
+else
+  fail "agy installs an adapted plugin from its assembled folder, pinned ref included"
+  cat "$work/out" "$log"
+fi
+
+new_adapted_case
+if run_adapted opencode &&
+  grep -qF '[the OpenCode adapter](../../pstack/docs/harness/opencode.md)' "$home/.config/opencode/skills/swarm/SKILL.md" &&
+  [ -f "$home/.config/opencode/pstack/docs/harness/opencode.md" ]; then
+  pass "opencode copies adapted skills and the pstack folder into its config"
+else
+  fail "opencode copies adapted skills and the pstack folder into its config"
+  cat "$work/out" "$log"
+fi
+
+new_adapted_case
+rm -rf "$tree"
+if ! run_adapted codex && grep -qF 'harness/pstack/claude-code' "$work/out" && ! grep -q '^codex ' "$log"; then
+  pass "an adapted plugin without a Claude Code tree fails naming the path"
+else
+  fail "an adapted plugin without a Claude Code tree fails naming the path"
+  cat "$work/out" "$log"
+fi
+
 report_results install-plugin
