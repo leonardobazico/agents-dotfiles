@@ -41,6 +41,16 @@ else
 fi
 
 new_case
+if MARKETPLACE_LIST_OUTPUT=$'  \xe2\x9d\xaf cursor-plugins\n    Source: GitHub (cursor/plugins)' \
+  PATH="$bin:$PATH" "$script" claude pstack cursor/plugins >"$work/out" 2>&1 &&
+  grep -q '^claude plugin install pstack@cursor-plugins --scope user --yes$' "$log"; then
+  pass "claude uses the marketplace name its listing shows for the source repo"
+else
+  fail "claude uses the marketplace name its listing shows for the source repo"
+  cat "$work/out" "$log"
+fi
+
+new_case
 if PATH="$bin:$PATH" "$script" codex i-have-adhd ayghri/i-have-adhd@main >"$work/out" 2>&1 &&
   grep -q '^codex plugin marketplace add ayghri/i-have-adhd@main$' "$log" &&
   grep -q '^codex plugin add i-have-adhd@i-have-adhd$' "$log"; then

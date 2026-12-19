@@ -32,8 +32,10 @@ Tab separated, four columns, `#` comments and blank lines ignored.
 - `skip`: deliberately not installed.
 
 A `manual` or `skip` row's `source` is documentation only. The marketplace name is derived from the repo name of an
-`owner/repo` source, so those rules apply to `auto` rows alone, which is why `superpowers` records a bare marketplace
-name for Claude Code and a package spec for OpenCode.
+`owner/repo` source. For Claude Code, the installer prefers the name `claude plugin marketplace list` shows for that
+repo, because a marketplace names itself in its own manifest (`cursor/plugins` is `cursor-plugins`). These rules apply
+to `auto` rows alone, which is why `superpowers` records a bare marketplace name for Claude Code and a package spec for
+OpenCode.
 
 A row separated by spaces instead of tabs, a row with the wrong column count, and an unknown `install` value each fail
 naming the file and line rather than installing nothing quietly.

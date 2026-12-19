@@ -85,6 +85,13 @@ fi
 marketplace="${repo##*/}"
 selector="$plugin@$marketplace"
 
+# A marketplace's name comes from its own manifest, not its repo (cursor/plugins is cursor-plugins).
+find_claude_marketplace_name() {
+  claude plugin marketplace list 2>/dev/null | awk -v source="Source: GitHub ($repo)" '
+    index($0, source) { print name; exit }
+    NF && $1 != "Source:" { name = $NF }'
+}
+
 marketplace_present() {
   case "$harness" in
   claude) claude plugin marketplace list 2>/dev/null | grep -qF "($repo)" ;;
@@ -137,6 +144,10 @@ agy)
   ;;
 claude)
   ensure marketplace claude plugin marketplace add "$source_ref" --scope user
+  listed_marketplace="$(find_claude_marketplace_name)"
+  if [ -n "$listed_marketplace" ]; then
+    selector="$plugin@$listed_marketplace"
+  fi
   ensure plugin claude plugin install "$selector" --scope user --yes
   ;;
 codex)
