@@ -464,4 +464,71 @@ else
   cat "$work/out" "$log"
 fi
 
+new_subset_case() {
+  new_case
+  fixture="$work/fixture"
+  cache="$work/cache"
+  home="$work/home"
+  adapters="$work/adapters"
+  pstack_skill="$fixture/harness/pstack/claude-code/skills/poteto-mode/SKILL.md"
+  mkdir -p "$fixture/cursor-team-kit/skills/deslop" "$fixture/cursor-team-kit/skills/fix-ci" \
+    "${pstack_skill%/*}" "$adapters/cursor-team-kit" "$home"
+  printf 'deslop\n' >"$fixture/cursor-team-kit/skills/deslop/SKILL.md"
+  printf 'fix-ci\n' >"$fixture/cursor-team-kit/skills/fix-ci/SKILL.md"
+  cat >"$pstack_skill" <<'MD'
+Run `/deslop` before commit.
+MD
+  printf 'deslop\n' >"$adapters/cursor-team-kit/skills.txt"
+  write_stub_git
+}
+
+run_subset() {
+  env -u XDG_CONFIG_HOME PATH="$bin:$PATH" HOME="$home" PLUGIN_CACHE_DIR="$cache" PLUGIN_ADAPTER_DIR="$adapters" \
+    "$script" "$1" cursor-team-kit cursor/plugins@abc123 >"$work/out" 2>&1
+}
+
+subset_skills_dir() {
+  case "$1" in
+  claude) printf '%s' "$home/.claude/skills" ;;
+  codex) printf '%s' "$home/.agents/skills" ;;
+  agy) printf '%s' "$home/.gemini/config/skills" ;;
+  opencode) printf '%s' "$home/.config/opencode/skills" ;;
+  esac
+}
+
+for harness in claude codex agy opencode; do
+  new_subset_case
+  skills_dir="$(subset_skills_dir "$harness")"
+  if run_subset "$harness" &&
+    grep -q 'checkout --quiet --force abc123$' "$log" &&
+    [ -f "$skills_dir/deslop/SKILL.md" ] &&
+    [ ! -e "$skills_dir/fix-ci" ] &&
+    ! grep -qE '^(claude|codex|agy) ' "$log"; then
+    pass "$harness copies the listed skills from a pinned checkout without a plugin CLI"
+  else
+    fail "$harness copies the listed skills from a pinned checkout without a plugin CLI"
+    cat "$work/out" "$log"
+  fi
+done
+
+new_subset_case
+cat >"$pstack_skill" <<'MD'
+Run `/deslop`, then `fix-ci`.
+MD
+if ! run_subset claude && grep -q 'fix-ci' "$work/out" && [ ! -e "$home/.claude/skills/deslop" ]; then
+  pass "a subset that leaves out a skill pstack names fails naming it and installs nothing"
+else
+  fail "a subset that leaves out a skill pstack names fails naming it and installs nothing"
+  cat "$work/out" "$log"
+fi
+
+new_subset_case
+printf '# codex adapter\n' >"$adapters/cursor-team-kit/codex.md"
+if ! run_subset claude && grep -qF 'skills.txt' "$work/out" && grep -qF 'codex.md' "$work/out" && [ ! -s "$log" ]; then
+  pass "a plugin with both skills.txt and an adapter fails naming both before any checkout"
+else
+  fail "a plugin with both skills.txt and an adapter fails naming both before any checkout"
+  cat "$work/out" "$log"
+fi
+
 report_results install-plugin

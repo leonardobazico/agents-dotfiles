@@ -28,7 +28,9 @@ fi
 script_dir="$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)"
 config_root="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 cache_root="${PLUGIN_CACHE_DIR:-$script_dir/../.cache/plugins}"
-adapter="${PLUGIN_ADAPTER_DIR:-$script_dir/../plugins}/$plugin/$harness.md"
+plugin_config="${PLUGIN_ADAPTER_DIR:-$script_dir/../plugins}/$plugin"
+adapter="$plugin_config/$harness.md"
+subset="$plugin_config/skills.txt"
 checkout="$cache_root/${repo##*/}"
 
 stage() {
@@ -55,6 +57,27 @@ prepare_checkout() {
   fi
   stage checkout git -C "$checkout" checkout --quiet --force "$ref"
 }
+
+skills_dir_for_harness() {
+  case "$harness" in
+  claude) printf '%s' "$HOME/.claude/skills" ;;
+  codex) printf '%s' "$HOME/.agents/skills" ;;
+  agy) printf '%s' "$HOME/.gemini/config/skills" ;;
+  opencode) printf '%s' "$config_root/skills" ;;
+  esac
+}
+
+if [ -f "$subset" ]; then
+  if adapters="$(compgen -G "$plugin_config/*.md")"; then
+    echo "install-plugin.sh: $plugin has both skills.txt and an adapter: ${adapters//$'\n'/ }" >&2
+    exit 1
+  fi
+  prepare_checkout
+  # pstack's text is what names these skills, so the subset must cover every name it uses.
+  stage check python3 "$script_dir/install_skill_subset.py" check "$checkout/harness/pstack/claude-code" "$checkout/$plugin" "$subset"
+  stage install python3 "$script_dir/install_skill_subset.py" install "$checkout/$plugin" "$subset" "$(skills_dir_for_harness)"
+  exit 0
+fi
 
 # A Cursor plugin with our adapter for this harness installs from a tree assembled out of its Claude Code build.
 if [ "$harness" != claude ] && [ -f "$adapter" ]; then
