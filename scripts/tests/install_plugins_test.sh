@@ -108,6 +108,44 @@ else
   fail "the committed manifest resolves by default (log: $(cat "$log"))"
 fi
 
+new_case
+printf 'pstack\tcodex\tcursor/plugins@aaa\tauto\n' >"$manifest"
+printf 'cursor-team-kit\tcodex\tcursor/plugins@bbb\tauto\n' >>"$manifest"
+if ! out="$(run_script)" && printf '%s' "$out" | grep -qF 'manifest.tsv:2: cursor/plugins pinned to bbb, but line 1 pins aaa' &&
+  [ ! -s "$log" ]; then
+  pass "auto rows pinning one repo to different refs fail naming both before installing"
+else
+  fail "auto rows pinning one repo to different refs fail naming both before installing (got: $out; log: $(cat "$log"))"
+fi
+
+new_case
+printf 'pstack\tcodex\tcursor/plugins@aaa\tauto\n' >"$manifest"
+printf 'cursor-team-kit\tcodex\tcursor/plugins@aaa\tauto\n' >>"$manifest"
+printf 'pstack\tclaude\tcursor/plugins\tauto\n' >>"$manifest"
+if out="$(run_script)" && [ "$(wc -l <"$log")" -eq 3 ]; then
+  pass "auto rows pinning one repo to one ref install, and an unpinned row is exempt"
+else
+  fail "auto rows pinning one repo to one ref install, and an unpinned row is exempt (got: $out; log: $(cat "$log"))"
+fi
+
+new_case
+printf 'i-have-adhd\tcodex\tayghri/i-have-adhd@main\tauto\n' >"$manifest"
+printf 'i-have-adhd\topencode\tayghri/i-have-adhd@v0.5.0\tauto\n' >>"$manifest"
+if out="$(run_script)" && [ "$(wc -l <"$log")" -eq 2 ]; then
+  pass "one plugin may pin its repo to a different ref per harness"
+else
+  fail "one plugin may pin its repo to a different ref per harness (got: $out; log: $(cat "$log"))"
+fi
+
+new_case
+printf 'pstack\tcodex\tcursor/plugins@aaa\tauto\n' >"$manifest"
+printf 'cursor-team-kit\tagy\tcursor/plugins@bbb\tmanual\n' >>"$manifest"
+if out="$(run_script)" && [ "$(wc -l <"$log")" -eq 1 ]; then
+  pass "a manual row pinning another ref is left out of the ref agreement check"
+else
+  fail "a manual row pinning another ref is left out of the ref agreement check (got: $out; log: $(cat "$log"))"
+fi
+
 # The loop reads the manifest on stdin. An installer that reads stdin would
 # consume the remaining rows, so every row must be attempted regardless.
 new_case
