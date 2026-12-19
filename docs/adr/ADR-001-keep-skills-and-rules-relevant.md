@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-19)
 
 ## Context
 
@@ -164,7 +164,9 @@ what to review. The choice of usage-counting tool stays a separate ADR.
 
 ## Decision
 
-_To be completed by the team after discussion. When filled in, update `Status` to `Accepted`._
+Adopt Option 2, the enforcement-first lifecycle with evidence-based review, with the consequences listed under the
+recommendation. The implementation phase sets when reviews start and which evidence the first ones use. The
+usage-counting tool stays a separate ADR.
 
 ## References
 
