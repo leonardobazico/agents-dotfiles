@@ -12,6 +12,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from skill_installer import SkillInstallError, install_skill_folders
+
 HARNESS_DISPLAY_NAMES = {
     "codex": "Codex",
     "agy": "Antigravity",
@@ -134,36 +136,16 @@ def assemble(harness: str, tree: Path, adapter: Path, out: Path) -> Path:
     return plugin_root
 
 
-def read_installed_skills(config: Path, bundle_name: str) -> set[str]:
-    listing = config / bundle_name / OPENCODE_INSTALLED_LIST
-    return set(listing.read_text().split()) if listing.exists() else set()
-
-
 def install_opencode(assembled: Path, config: Path) -> None:
     bundle = next(path for path in assembled.iterdir() if path.name != "skills")
-    new_skills = sorted(
-        path.name for path in (assembled / "skills").iterdir() if path.is_dir()
-    )
-    previous_skills = read_installed_skills(config, bundle.name)
-    foreign = [
-        name
-        for name in new_skills
-        if (config / "skills" / name).exists() and name not in previous_skills
-    ]
-    if foreign:
-        raise AssemblyError(
-            "refusing to overwrite skills this installer did not create: "
-            + ", ".join(foreign)
-        )
-    for name in previous_skills:
-        shutil.rmtree(config / "skills" / name, ignore_errors=True)
-    shutil.rmtree(config / bundle.name, ignore_errors=True)
-    for name in new_skills:
-        shutil.copytree(assembled / "skills" / name, config / "skills" / name)
-    shutil.copytree(bundle, config / bundle.name)
-    (config / bundle.name / OPENCODE_INSTALLED_LIST).write_text(
-        "\n".join(new_skills) + "\n"
-    )
+    installed_bundle = config / bundle.name
+    ledger = installed_bundle / OPENCODE_INSTALLED_LIST
+    skills = [path for path in (assembled / "skills").iterdir() if path.is_dir()]
+    install_skill_folders(skills, config / "skills", ledger)
+    ledger_text = ledger.read_text()
+    shutil.rmtree(installed_bundle)
+    shutil.copytree(bundle, installed_bundle)
+    ledger.write_text(ledger_text)
 
 
 def main(argv: list[str]) -> int:
@@ -180,6 +162,6 @@ def main(argv: list[str]) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except AssemblyError as error:
+    except (AssemblyError, SkillInstallError) as error:
         print(f"assemble_adapted_plugin.py: {error}", file=sys.stderr)
         sys.exit(1)
