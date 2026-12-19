@@ -12,13 +12,17 @@ def read_ledger(ledger: Path) -> set[str]:
     return set(ledger.read_text().split()) if ledger.exists() else set()
 
 
+def is_occupied(path: Path) -> bool:
+    return path.is_symlink() or path.exists()
+
+
 def install_skill_folders(sources: list[Path], skills_dir: Path, ledger: Path) -> None:
     previous_skills = read_ledger(ledger)
     new_skills = sorted(source.name for source in sources)
     foreign = [
         name
         for name in new_skills
-        if (skills_dir / name).exists() and name not in previous_skills
+        if is_occupied(skills_dir / name) and name not in previous_skills
     ]
     if foreign:
         raise SkillInstallError(
