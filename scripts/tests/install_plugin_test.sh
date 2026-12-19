@@ -19,6 +19,7 @@ new_case() {
 #!/bin/sh
 printf '%s %s\n' "$cli" "\$*" >> "$log"
 case "\$*" in
+*"marketplace list --json"*) printf '%s\n' "\${MARKETPLACE_LIST_JSON:-[]}" ; exit 0 ;;
 *"marketplace list"*) printf '%s\n' "\${MARKETPLACE_LIST_OUTPUT:-}" ; exit 0 ;;
 *"plugin list"*) printf '%s\n' "\${PLUGIN_LIST_OUTPUT:-}" ; exit "\${PLUGIN_LIST_EXIT:-0}" ;;
 *"marketplace add"*) exit "\${MARKETPLACE_ADD_EXIT:-0}" ;;
@@ -40,14 +41,91 @@ else
   cat "$work/out" "$log"
 fi
 
+claude_listing() {
+  local name="$1" repo="$2" ref="${3:-}" ref_field=""
+  [ -z "$ref" ] || ref_field="$(printf ', "ref": "%s"' "$ref")"
+  printf '[{"name": "%s", "source": "github", "repo": "%s"%s, "installLocation": "/x"}]\n' "$name" "$repo" "$ref_field"
+}
+
+claude_marketplace_steps() {
+  grep -E '^claude plugin (marketplace (add|remove)|install) ' "$log"
+}
+
 new_case
-if MARKETPLACE_LIST_OUTPUT=$'  \xe2\x9d\xaf cursor-plugins\n    Source: GitHub (cursor/plugins)' \
-  PATH="$bin:$PATH" "$script" claude pstack cursor/plugins >"$work/out" 2>&1 &&
+if MARKETPLACE_LIST_JSON="$(claude_listing cursor-plugins cursor/plugins)" \
+PATH="$bin:$PATH" "$script" claude pstack cursor/plugins >"$work/out" 2>&1 &&
   grep -q '^claude plugin install pstack@cursor-plugins --scope user --yes$' "$log"; then
   pass "claude uses the marketplace name its listing shows for the source repo"
 else
   fail "claude uses the marketplace name its listing shows for the source repo"
   cat "$work/out" "$log"
+fi
+
+new_case
+if PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd@v0.5.0 >"$work/out" 2>&1 &&
+  [ "$(claude_marketplace_steps)" = "claude plugin marketplace add ayghri/i-have-adhd#v0.5.0 --scope user
+claude plugin install i-have-adhd@i-have-adhd --scope user --yes" ]; then
+  pass "a pinned claude row with no marketplace adds owner/repo#ref and removes nothing"
+else
+  fail "a pinned claude row with no marketplace adds owner/repo#ref and removes nothing"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if MARKETPLACE_LIST_JSON="$(claude_listing cursor-plugins cursor/plugins abc123)" \
+PATH="$bin:$PATH" "$script" claude pstack cursor/plugins@abc123 >"$work/out" 2>&1 &&
+  [ "$(claude_marketplace_steps)" = "claude plugin marketplace add cursor/plugins#abc123 --scope user
+claude plugin install pstack@cursor-plugins --scope user --yes" ]; then
+  pass "a pinned claude row whose marketplace has that ref removes nothing"
+else
+  fail "a pinned claude row whose marketplace has that ref removes nothing"
+  cat "$work/out" "$log"
+fi
+
+for listed_ref in old999 ""; do
+  new_case
+  if MARKETPLACE_LIST_JSON="$(claude_listing cursor-plugins cursor/plugins "$listed_ref")" \
+  PATH="$bin:$PATH" "$script" claude pstack cursor/plugins@abc123 >"$work/out" 2>&1 &&
+    [ "$(claude_marketplace_steps)" = "claude plugin marketplace remove cursor-plugins --scope user
+claude plugin marketplace add cursor/plugins#abc123 --scope user
+claude plugin install pstack@cursor-plugins --scope user --yes" ] &&
+    grep -q "cursor-plugins.*${listed_ref:-unpinned}.*abc123" "$work/out"; then
+    pass "a claude marketplace at ref '${listed_ref:-unpinned}' is removed, re-added at the pinned ref, and named on stderr"
+  else
+    fail "a claude marketplace at ref '${listed_ref:-unpinned}' is removed, re-added at the pinned ref, and named on stderr"
+    cat "$work/out" "$log"
+  fi
+done
+
+new_case
+if MARKETPLACE_LIST_JSON="$(claude_listing i-have-adhd ayghri/i-have-adhd v0.5.0)" \
+PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >"$work/out" 2>&1 &&
+  [ "$(claude_marketplace_steps)" = "claude plugin marketplace add ayghri/i-have-adhd --scope user
+claude plugin install i-have-adhd@i-have-adhd --scope user --yes" ]; then
+  pass "an unpinned claude row leaves a pinned marketplace in place"
+else
+  fail "an unpinned claude row leaves a pinned marketplace in place"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_JSON="$(claude_listing cursor-plugins cursor/plugins abc123)" \
+PATH="$bin:$PATH" "$script" claude pstack cursor/plugins@abc123 >"$work/out" 2>&1 &&
+  grep -q '^claude plugin install pstack@cursor-plugins --scope user --yes$' "$log"; then
+  pass "a failed pinned add is accepted when the listing shows the repo at the pinned ref"
+else
+  fail "a failed pinned add is accepted when the listing shows the repo at the pinned ref"
+  cat "$work/out" "$log"
+fi
+
+new_case
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_JSON="$(claude_listing cursor-plugins cursor/plugins old999)" \
+PATH="$bin:$PATH" "$script" claude pstack cursor/plugins@abc123 >"$work/out" 2>&1 ||
+  grep -q 'plugin install' "$log"; then
+  fail "a failed pinned add fails the run when the listing shows another ref"
+  cat "$work/out" "$log"
+else
+  pass "a failed pinned add fails the run when the listing shows another ref"
 fi
 
 new_case
@@ -101,8 +179,8 @@ verify_missing_cli_fails() {
 verify_missing_cli_fails codex i-have-adhd ayghri/i-have-adhd@main
 
 new_case
-if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_OUTPUT='    Source: GitHub (ayghri/i-have-adhd)' \
-  PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >"$work/out" 2>&1 &&
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_JSON="$(claude_listing i-have-adhd ayghri/i-have-adhd)" \
+PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >"$work/out" 2>&1 &&
   grep -q '^claude plugin install i-have-adhd@i-have-adhd --scope user --yes$' "$log"; then
   pass "a failed marketplace add is accepted when the listing shows it present"
 else
@@ -111,7 +189,7 @@ else
 fi
 
 new_case
-if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_OUTPUT='' \
+if MARKETPLACE_ADD_EXIT=1 MARKETPLACE_LIST_JSON='[]' \
   PATH="$bin:$PATH" "$script" claude i-have-adhd ayghri/i-have-adhd >/dev/null 2>&1; then
   fail "a failed marketplace add absent from the listing fails the run"
 else

@@ -24,6 +24,8 @@ if ! [[ "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
   echo "install-plugin.sh: source '$source_ref' is not an owner/repo reference" >&2
   exit 1
 fi
+pinned_ref=""
+case "$source_ref" in *@*) pinned_ref="${source_ref##*@}" ;; esac
 
 script_dir="$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)"
 config_root="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
@@ -43,8 +45,6 @@ stage() {
 }
 
 prepare_checkout() {
-  local ref="HEAD"
-  case "$source_ref" in *@*) ref="${source_ref##*@}" ;; esac
   if ! command -v git >/dev/null 2>&1; then
     echo "install-plugin.sh: git is not on PATH; run 'make install-dependencies' first" >&2
     exit 1
@@ -55,7 +55,7 @@ prepare_checkout() {
     mkdir -p "$cache_root"
     stage clone git clone --quiet "https://github.com/$repo" "$checkout"
   fi
-  stage checkout git -C "$checkout" checkout --quiet --force "$ref"
+  stage checkout git -C "$checkout" checkout --quiet --force "${pinned_ref:-HEAD}"
 }
 
 skills_dir_for_harness() {
@@ -134,15 +134,32 @@ fi
 selector="$plugin@$marketplace"
 
 # A marketplace's name comes from its own manifest, not its repo (cursor/plugins is cursor-plugins).
-find_claude_marketplace_name() {
-  claude plugin marketplace list 2>/dev/null | awk -v source="Source: GitHub ($repo)" '
-    index($0, source) { print name; exit }
-    NF && $1 != "Source:" { name = $NF }'
+read_listed_marketplace() {
+  local entry
+  entry="$(claude plugin marketplace list --json 2>/dev/null | python3 -c '
+import json, sys
+for marketplace in json.load(sys.stdin):
+    if marketplace.get("repo") == sys.argv[1]:
+        print(marketplace["name"], marketplace.get("ref", ""), sep="\t")
+        break
+' "$repo")" || return 1
+  IFS=$'\t' read -r listed_marketplace listed_ref <<<"$entry"
+}
+
+# Claude refuses to add a marketplace its settings declare at another ref, so a repin removes it first.
+repin_claude_marketplace() {
+  stage list read_listed_marketplace
+  if [ -z "$listed_marketplace" ] || [ "$listed_ref" = "$pinned_ref" ]; then
+    return 0
+  fi
+  echo "install-plugin.sh: repinning claude marketplace $listed_marketplace from ${listed_ref:-unpinned} to $pinned_ref;" \
+    "removing it uninstalls its plugins, and only those with a manifest row are reinstalled" >&2
+  stage remove claude plugin marketplace remove "$listed_marketplace" --scope user
 }
 
 marketplace_present() {
   case "$harness" in
-  claude) claude plugin marketplace list 2>/dev/null | grep -qF "($repo)" ;;
+  claude) read_listed_marketplace && [ -n "$listed_marketplace" ] && [ "$listed_ref" = "$pinned_ref" ] ;;
   codex) codex plugin marketplace list 2>/dev/null |
     awk -v m="$marketplace" 'NR > 1 && $1 == m { found = 1 } END { exit !found }' ;;
   esac
@@ -193,8 +210,12 @@ agy)
   fi
   ;;
 claude)
-  ensure marketplace claude plugin marketplace add "$source_ref" --scope user
-  listed_marketplace="$(find_claude_marketplace_name)"
+  if [ -n "$pinned_ref" ]; then
+    repin_claude_marketplace
+  fi
+  # Claude Code spells a pinned source owner/repo#ref.
+  ensure marketplace claude plugin marketplace add "${source_ref/@/#}" --scope user
+  stage list read_listed_marketplace
   if [ -n "$listed_marketplace" ]; then
     selector="$plugin@$listed_marketplace"
   fi

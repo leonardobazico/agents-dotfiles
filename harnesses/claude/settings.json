@@ -62,7 +62,8 @@
     "cursor-plugins": {
       "source": {
         "source": "github",
-        "repo": "cursor/plugins"
+        "repo": "cursor/plugins",
+        "ref": "37a77f767cd0a409a746e00bff005f6a9166d218"
       }
     }
   },

@@ -34,10 +34,10 @@ Tab separated, four columns, `#` comments and blank lines ignored.
 - `skip`: deliberately not installed.
 
 A `manual` or `skip` row's `source` is documentation only. The marketplace name is derived from the repo name of an
-`owner/repo` source. For Claude Code, the installer prefers the name `claude plugin marketplace list` shows for that
-repo, because a marketplace names itself in its own manifest (`cursor/plugins` is `cursor-plugins`). These rules apply
-to `auto` rows alone, which is why `superpowers` records a bare marketplace name for Claude Code and a package spec for
-OpenCode.
+`owner/repo` source. For Claude Code, the installer prefers the name `claude plugin marketplace list --json` shows for
+that repo, because a marketplace names itself in its own manifest (`cursor/plugins` is `cursor-plugins`). These rules
+apply to `auto` rows alone, which is why `superpowers` records a bare marketplace name for Claude Code and a package
+spec for OpenCode.
 
 A row separated by spaces instead of tabs, a row with the wrong column count, and an unknown `install` value each fail
 naming the file and line rather than installing nothing quietly.
@@ -52,7 +52,7 @@ sources that are not `owner/repo` are exempt.
 | Harness | Commands |
 | -- | -- |
 | `agy` | `agy plugin install https://github.com/<owner>/<repo>`, then `agy plugin list --json` |
-| `claude` | `claude plugin marketplace add <source> --scope user`, then `claude plugin install <plugin>@<marketplace> --scope user --yes` |
+| `claude` | `claude plugin marketplace add <owner/repo[#ref]> --scope user`, then `claude plugin install <plugin>@<marketplace> --scope user --yes` |
 | `codex` | `codex plugin marketplace add <source>`, then `codex plugin add <plugin>@<marketplace>` |
 | `opencode` | `git clone`/`git fetch` plus `git checkout <ref>` into `.cache/plugins/<repo>`, then two file copies |
 | anything else | fails, naming the harness, changing nothing |
@@ -68,9 +68,23 @@ stripped.
 Codex accepts `owner/repo[@ref]` as its source argument, so the `@ref` suffix is passed verbatim and `--ref` is never
 used. The suffix is stripped when deriving the marketplace name.
 
+Claude Code spells a pinned source `owner/repo#ref`, so the installer passes a row's `owner/repo@ref` to
+`claude plugin marketplace add` as `owner/repo#ref`. Claude Code refuses to add a marketplace that its settings declare
+at another ref. For a pinned row, the installer first reads the marketplace's ref from
+`claude plugin marketplace list --json`. When the marketplace is listed at another ref or with no ref, the installer
+repins it:
+
+1. It prints one stderr line that names the marketplace, the old ref, and the new ref.
+2. It runs `claude plugin marketplace remove <marketplace> --scope user`.
+3. It adds the marketplace at the new ref and installs the row's plugin.
+
+Removing a marketplace uninstalls every plugin from it. Each manifest row reinstalls its own plugin. A plugin from that
+marketplace that no manifest row names stays uninstalled. An unpinned row never removes a marketplace.
+
 Neither Claude nor Codex documents its exit code for an already-added marketplace or an already-installed plugin, so a
 step that reports failure is accepted only when the harness's own `list` output shows the state that step was meant to
-create. Anything else fails.
+create. For a Claude Code marketplace, that state includes the ref. A pinned row needs the listing to show the row's
+ref, and an unpinned row needs the listing to show no ref. Anything else fails.
 
 ### OpenCode
 
@@ -152,9 +166,8 @@ name counts only inside backticks, with or without a leading `/`, such as `` `de
 
 The check is valid only while pstack and `cursor-team-kit` pin the same ref. The ref agreement rule in The manifest
 section keeps the two refs equal. To bump the ref, edit every pinned `cursor/plugins` row together. That run fails on
-the subset check until `skills.txt` lists every `cursor-team-kit` skill that the new pstack names. pstack's `claude` row
-installs unpinned from the marketplace, so the check covers the pinned pstack, which can differ from the copy Claude
-Code runs.
+the subset check until `skills.txt` lists every `cursor-team-kit` skill that the new pstack names. Every pstack row,
+`claude` included, pins that ref, so the check covers the pstack that each harness runs.
 
 ## Named, not owned
 
