@@ -72,7 +72,7 @@ yourself recursively. If all other agents subsequently fail, see `Execution` ste
 | `codex` | Read-only sandbox with approvals `never`; ignores user config, rules, apps, and plugins, so no MCP tools |
 | `opencode` | Inline `review` agent: reads and read-only git only; project config ignored |
 | `copilot` | Best effort: denies writes, mutating git, and saved approvals; shell redirection can still write files |
-| `agy` (Antigravity) | Best effort: denies file writes and mutating commands by name; its guardian may run unlisted commands; redirection and `git --output` can still write |
+| `agy` (Antigravity) | Best effort: allows every file read, denies file writes and mutating commands by name; its guardian may run unlisted commands; redirection and `git --output` can still write |
 
 ## Preflight Checks
 

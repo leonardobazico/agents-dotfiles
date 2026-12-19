@@ -20,6 +20,10 @@ def denied_rules(argv):
     return json.loads(argv[1])["permissions"]["deny"]
 
 
+def allowed_rules(argv):
+    return json.loads(argv[1])["permissions"].get("allow", [])
+
+
 class AgyCliTests(CliLaunchContract, CliWrapperTestCase):
     CLI = "agy"
     SCRIPT = SCRIPT
@@ -82,6 +86,13 @@ class AgyCliTests(CliLaunchContract, CliWrapperTestCase):
         self.assertIn("command(git push)", denied)
         self.assertNotIn("command(*)", denied)
         self.assertNotIn("command(git log)", denied)
+
+    def test_allows_file_reads_because_headless_mode_cannot_prompt(self):
+        install_recording_cli(self.bin_dir, "agy")
+
+        _, recorded = self.run_recorded([], "Review this file.")
+
+        self.assertEqual(allowed_rules(recorded["argv"]), ["read_file(*)"])
 
 
 if __name__ == "__main__":

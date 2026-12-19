@@ -10,11 +10,13 @@ from cli_runner import run_cli, run_from_stdin
 from mutating_commands import MUTATING_GIT_SUBCOMMANDS, MUTATING_SHELL_COMMANDS
 
 
-def build_settings_denying_mutating_commands_by_name() -> str:
+# Headless mode cannot prompt, so an unlisted read is auto-denied and the review
+# produces no output.
+def build_read_only_settings() -> str:
     git_commands = [f"git {name}" for name in MUTATING_GIT_SUBCOMMANDS]
     commands = [*MUTATING_SHELL_COMMANDS, *git_commands]
     deny = ["write_file(*)", *(f"command({name})" for name in commands)]
-    return json.dumps({"permissions": {"deny": deny}})
+    return json.dumps({"permissions": {"allow": ["read_file(*)"], "deny": deny}})
 
 
 # agy's terminal cannot read a gitconfig symlinked outside the workspace.
@@ -26,7 +28,7 @@ def build_command(prompt: str, add_dirs: list[str]) -> list[str]:
     command = [
         "agy",
         "--settings",
-        build_settings_denying_mutating_commands_by_name(),
+        build_read_only_settings(),
         "--disable-slash-commands",
     ]
     append_directories(command, add_dirs)
