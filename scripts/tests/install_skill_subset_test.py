@@ -108,5 +108,64 @@ class InstallSkillSubsetTest(SkillSubsetTestCase):
         self.assertIn("Usage", result.stderr)
 
 
+class CheckSkillSubsetTest(SkillSubsetTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.tree = self.work / "claude-code"
+
+    def check(self, subset_text: str) -> subprocess.CompletedProcess:
+        self.subset.write_text(subset_text)
+        return self.run_script(
+            "check", str(self.tree), str(self.plugin), str(self.subset)
+        )
+
+    def test_check_passes_when_every_referenced_skill_is_listed(self):
+        write(
+            self.tree / "skills" / "poteto-mode" / "SKILL.md",
+            "Run `/deslop` from `cursor-team-kit`.\n",
+        )
+
+        result = self.check("deslop\n")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_check_names_an_unlisted_skill_referenced_from_a_skill(self):
+        write(
+            self.tree / "skills" / "poteto-mode" / "SKILL.md",
+            "Run `/deslop`, then `fix-ci`.\n",
+        )
+
+        result = self.check("deslop\n")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("fix-ci", result.stderr)
+        self.assertIn("skills/poteto-mode/SKILL.md", result.stderr)
+
+    def test_check_names_an_unlisted_skill_referenced_from_an_agent_file(self):
+        write(self.tree / "agents" / "poteto-agent.md", "Ship with `/control-ui`.\n")
+
+        result = self.check("deslop\n")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("control-ui", result.stderr)
+        self.assertIn("agents/poteto-agent.md", result.stderr)
+
+    def test_check_ignores_bare_words_and_longer_names(self):
+        write(
+            self.tree / "skills" / "poteto-mode" / "SKILL.md",
+            "fix-ci is a word and `fix-ci-extra` is not ours.\n",
+        )
+
+        result = self.check("deslop\n")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_check_fails_when_the_referencing_tree_is_absent(self):
+        result = self.check("deslop\n")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(str(self.tree), result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
