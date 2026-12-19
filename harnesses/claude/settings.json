@@ -41,6 +41,17 @@
     "write-adr@synced": false,
     "pstack@cursor-plugins": true
   },
+  "skillOverrides": {
+    "anthropic-skills:android-widget-builder": "off",
+    "anthropic-skills:write-adr": "off",
+    "anthropic-skills:docs": "off",
+    "anthropic-skills:docx": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:iphone-widget-builder": "off",
+    "anthropic-skills:learn": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:pptx": "name-only"
+  },
   "extraKnownMarketplaces": {
     "i-have-adhd": {
       "source": {
