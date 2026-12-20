@@ -11,6 +11,9 @@ Parser = Callable[[dict, SkillCatalog], list[Occurrence]]
 PROMPT_HOOK_EVENT = "UserPromptSubmit"
 SHELL_WORD = r"[^\s'\"`;|&<>()]"
 SKILL_MD_WORD = re.compile(rf"{SHELL_WORD}*SKILL\.md(?!{SHELL_WORD})")
+SIMPLE_COMMAND_SEPARATOR = re.compile(r"[|&;\n]+")
+FILE_PRINTERS = frozenset({"cat", "sed", "head", "tail", "nl", "less", "bat", "awk"})
+RTK_FILE_PRINTER = "read"
 
 
 def events_for(agent: str, payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
@@ -61,10 +64,26 @@ def codex_tool_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
     command = payload.get("tool_input", {}).get("command", "")
     paths = (
         os.path.join(payload.get("cwd", ""), expand_home(word))
-        for word in SKILL_MD_WORD.findall(command)
+        for word in printed_skill_md_words(command)
     )
     names = (catalog.resolve_path(path) for path in paths)
     return [("skill", name, "model") for name in dict.fromkeys(filter(None, names))]
+
+
+def printed_skill_md_words(command: str) -> list[str]:
+    return [
+        word
+        for simple_command in SIMPLE_COMMAND_SEPARATOR.split(command)
+        if prints_a_file(simple_command)
+        for word in SKILL_MD_WORD.findall(simple_command)
+    ]
+
+
+def prints_a_file(simple_command: str) -> bool:
+    words = simple_command.split()
+    if words[:1] == ["rtk"]:
+        return words[1:2] == [RTK_FILE_PRINTER]
+    return bool(words) and os.path.basename(words[0]) in FILE_PRINTERS
 
 
 def expand_home(word: str) -> str:

@@ -66,9 +66,12 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
   event. Bare names come only from this repo's `shared/skills/`, so `/help` or a path such as `/usr/bin` is dropped.
 - Codex: `SessionStart` logs one `session` line, with the same matcher as Claude Code. Codex has no skill tool; the
   model loads a skill by reading its `SKILL.md` through the shell. A `Bash` call logs `model` once for each distinct
-  skill whose `SKILL.md` appears as a word in the command and resolves into a skills folder above; relative words
-  resolve against the payload's `cwd`, and `~/` and `$HOME` against `HOME`. A `SKILL.md` word in a command that does not
-  read it, such as `ls`, counts too. The captured Codex payloads carry no subagent marker, so nothing logs `subagent`.
+  skill whose `SKILL.md` appears as a word in a simple command that prints a file and resolves into a skills folder
+  above; relative words resolve against the payload's `cwd`, and `~/` and `$HOME` against `HOME`. A simple command is
+  one piece of the command line split at `|`, `&`, `;`, and newlines, and it prints a file when its first word is `cat`,
+  `sed`, `head`, `tail`, `nl`, `less`, `bat`, or `awk` (by base name), or it starts with `rtk read`, the form RTK
+  rewrites `cat` and `head` into. `grep`, `ls`, `find`, and other searches name a `SKILL.md` without loading it, so they
+  do not count. The captured Codex payloads carry no subagent marker, so nothing logs `subagent`.
 - Codex: `UserPromptSubmit` logs `user` for each allowlisted `$<plugin>:<skill>` or bare `$<skill>`, because a `$`
   mention injects the skill into the turn without a tool event. Bare `/<skill>` is a Codex slash command, not a skill,
   and is not matched.
