@@ -26,7 +26,7 @@ def claude_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
     if hook_event == "SessionStart":
         return [("session", "", "")]
     if hook_event == "UserPromptSubmit":
-        names = prompt_skills(payload.get("prompt", ""), catalog, bare=False)
+        names = prompt_skills(payload.get("prompt", ""), catalog, bare=True)
         return [("skill", name, "user") for name in names]
     if hook_event == "PostToolUse":
         return claude_tool_events(payload, catalog)

@@ -11,7 +11,7 @@ from claude_test_support import (
     prompting,
     reading,
 )
-from usage_test_support import UsageHomeTestCase
+from usage_test_support import REPO_SKILL, UsageHomeTestCase
 
 
 class ClaudePromptTests(UsageHomeTestCase):
@@ -31,12 +31,23 @@ class ClaudePromptTests(UsageHomeTestCase):
         [line] = self.log_lines()
         self.assertEqual(kind_name_invoked_by(line), ["skill", "pstack:swarm", "user"])
 
+    def test_bare_repo_skill_slash_prompt_logs_user_skill(self):
+        result = self.run_claude(prompting(f"/{REPO_SKILL} on this file"))
+
+        self.assert_silent_success(result)
+        [line] = self.log_lines()
+        self.assertEqual(kind_name_invoked_by(line), ["skill", REPO_SKILL, "user"])
+
     def test_prompt_matches_only_allowlisted_standalone_names(self):
         prompts = [
             "see /pstack:missing and /client-secret",
             "open /home/user/pstack:correct/notes",
             "run /correct now",
             "read docs/pstack:correct",
+            "/help me",
+            "ls /usr/bin",
+            f"cat /tmp/{REPO_SKILL}/notes",
+            f"${REPO_SKILL} is not a Claude Code command",
         ]
         for prompt in prompts:
             with self.subTest(prompt=prompt):

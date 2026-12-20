@@ -57,9 +57,9 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
   or `subagent` when the payload carries `agent_id`. A `Read` of a `SKILL.md` counts the same way, but only when the
   file resolves into a `pstack` or `superpowers` skills folder of the plugin cache or into this repo's `shared/skills/`;
   a `SKILL.md` anywhere else is dropped.
-- Claude Code: `UserPromptSubmit` logs `user` for each allowlisted `/<plugin>:<skill>` or `$<plugin>:<skill>` standing
-  as its own token anywhere in the prompt, because slash expansion loads the skill without a tool event. Bare `/<skill>`
-  is not matched.
+- Claude Code: `UserPromptSubmit` logs `user` for each allowlisted `/<plugin>:<skill>`, `$<plugin>:<skill>`, or bare
+  `/<skill>` standing as its own token anywhere in the prompt, because slash expansion loads the skill without a tool
+  event. Bare names come only from this repo's `shared/skills/`, so `/help` or a path such as `/usr/bin` is dropped.
 - One load seen by two hooks counts once: the prompt's names are kept per session, and the first `Skill` or `Read` load
   of one of them by the main agent is not logged again. A new prompt replaces the session's names. Later loads, other
   skills, and subagent loads count separately.
