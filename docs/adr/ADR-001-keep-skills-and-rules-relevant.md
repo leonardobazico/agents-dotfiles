@@ -168,6 +168,10 @@ Adopt Option 2, the enforcement-first lifecycle with evidence-based review, with
 recommendation. The implementation phase sets when reviews start and which evidence the first ones use. The
 usage-counting tool stays a separate ADR.
 
+Implementation note (2026-12-20): the implementation phase settled the usage-counting tool without a separate ADR. Usage
+is counted by this repo's own agent hooks and logging script, with per-machine summaries reviewed by the human before
+they reach the private beads store. AgentsView and skillusage were not adopted.
+
 ## References
 
 - Global `AGENTS.md`, section "Enforcement Order"
