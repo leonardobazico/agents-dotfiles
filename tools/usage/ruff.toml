@@ -1,0 +1,5 @@
+# usage-log runs under macOS's /usr/bin/python3 (3.9) when a GUI-launched
+# agent such as the Antigravity desktop app fires its hooks, so pyupgrade must
+# not rewrite runtime type expressions into 3.10 syntax.
+extend = "../../pyproject.toml"
+target-version = "py39"

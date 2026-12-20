@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from agy_test_support import (
     FIXTURES,
@@ -17,6 +19,7 @@ from agy_test_support import (
 from usage_test_support import REPO_SKILL, USAGE_OFF_VARIABLE
 
 AGY_README = ".gemini/config/plugins/pstack/README.md"
+SYSTEM_PYTHON = Path("/usr/bin/python3")
 
 
 class AgyHookTests(AgyTestCase):
@@ -161,6 +164,16 @@ class AgyHookTests(AgyTestCase):
         self.run_agy(reading(self.agy_skill_md()))
 
         self.assertEqual(self.logged(), [["skill", "pstack:correct", "user"]])
+
+    @unittest.skipUnless(SYSTEM_PYTHON.exists(), "no /usr/bin/python3")
+    def test_agy_logs_under_the_system_python_the_desktop_app_finds(self):
+        command = [str(SYSTEM_PYTHON), str(self.usage_log), "agy"]
+        payload = json.dumps(reading(self.agy_skill_md()))
+
+        result = self.run_command(command, payload)
+
+        self.assert_empty_reply(result)
+        self.assertEqual(self.logged(), [["skill", "pstack:correct", "model"]])
 
 
 if __name__ == "__main__":

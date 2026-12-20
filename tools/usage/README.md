@@ -206,6 +206,7 @@ Antigravity, after `make setup-usage`:
    that `SKILL.md`.
 5. Ask for a subagent that reads a skill. Expect one `skill` line with `subagent` and no second `session` or `user`
    line.
-6. Repeat step 2 from the desktop app, whose `PATH` lacks Homebrew.
+6. Start one session from the Antigravity desktop app, not a terminal. Expect one `session` line. The app's `PATH` lacks
+   Homebrew and mise, so the hook runs under macOS's `/usr/bin/python3` (3.9); a terminal check cannot show this.
 7. Resume a conversation. Record whether a `session` line appears; the hooks were not checked on resume.
 8. Confirm no line holds a path, prompt text, or the conversation id.
