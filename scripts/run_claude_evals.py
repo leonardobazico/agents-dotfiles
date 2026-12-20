@@ -5,6 +5,7 @@ Flags not listed here pass through to `claude plugin eval` unchanged.
 """
 
 import argparse
+import os
 import subprocess
 import sys
 
@@ -15,12 +16,14 @@ CREDENTIAL_LIMIT = (
     " credential_process or credential_source entry; move that profile aside"
     " for the run."
 )
+USAGE_LOGGING_OFF = {"AGENTS_DOTFILES_USAGE_OFF": "1"}
 
 
 class EvalCommand:
     @classmethod
     def create(cls):
-        return cls(lambda command: subprocess.run(command).returncode)
+        environment = {**os.environ, **USAGE_LOGGING_OFF}
+        return cls(lambda command: subprocess.run(command, env=environment).returncode)
 
     @classmethod
     def create_null(cls, exit_code: int = 0):

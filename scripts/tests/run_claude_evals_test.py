@@ -92,6 +92,18 @@ class RunClaudeEvalsTests(unittest.TestCase):
 
         self.assertEqual(status, 1)
 
+    def test_eval_child_runs_with_usage_logging_off(self):
+        exits_zero_when_logging_is_off = [
+            sys.executable,
+            "-c",
+            "import os, sys;"
+            " sys.exit(os.environ.get('AGENTS_DOTFILES_USAGE_OFF') != '1')",
+        ]
+
+        status = runner.EvalCommand.create().run(exits_zero_when_logging_is_off)
+
+        self.assertEqual(status, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

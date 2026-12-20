@@ -26,6 +26,30 @@
             "async": false
           }
         ]
+      },
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || exit 0; \"$HOME/.local/bin/usage-log\" claude",
+            "shell": "bash",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || exit 0; \"$HOME/.local/bin/usage-log\" claude",
+            "shell": "bash",
+            "async": true
+          }
+        ]
       }
     ],
     "PreToolUse": [

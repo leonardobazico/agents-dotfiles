@@ -5,6 +5,8 @@ from pathlib import Path
 from codex_evals.processes import Launch, Process, StubbedProcess
 from codex_evals.traces import Trace, parse_trace
 
+USAGE_LOGGING_OFF = {"AGENTS_DOTFILES_USAGE_OFF": "1"}
+
 
 def codex_home() -> Path:
     return Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
@@ -17,7 +19,8 @@ def build_skill_free_home(home: Path) -> None:
 
 
 def skill_free_environment(home: Path) -> dict[str, str]:
-    return {**os.environ, "HOME": str(home), "CODEX_HOME": str(home / ".codex")}
+    isolated = {"HOME": str(home), "CODEX_HOME": str(home / ".codex")}
+    return {**os.environ, **USAGE_LOGGING_OFF, **isolated}
 
 
 def list_home_files(home: str | None) -> list[str]:
@@ -60,7 +63,8 @@ class CodexAgent:
         command += ["--json", "-C", str(repo), prompt]
         if not self.without_skill:
             self.runs.append(describe_run(prompt, repo, None))
-            return parse_trace(self.process.run(command))
+            launch = Launch(env={**os.environ, **USAGE_LOGGING_OFF})
+            return parse_trace(self.process.run(command, launch))
         return self.run_without_skill(prompt, repo, command)
 
     def run_without_skill(self, prompt: str, repo: Path, command: list[str]) -> Trace:

@@ -10,7 +10,10 @@ TARGET_opencode := $(HOME)/.config/opencode
 TARGET_codex    := $(HOME)/.codex
 
 TOOLS_DIR        := $(CURDIR)/tools
-TOOLS            :=
+TOOLS            := usage
+
+TOOL_TARGETS_usage := bin
+TARGET_usage_bin   := $(HOME)/.local/bin
 
 STOW_PACKAGE         := $(CURDIR)/scripts/stow-package.sh
 INSTALL_DEPENDENCIES := $(CURDIR)/scripts/install-dependencies.sh

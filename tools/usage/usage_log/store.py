@@ -1,0 +1,99 @@
+import fcntl
+import hashlib
+import json
+import os
+import secrets
+import tempfile
+import uuid
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import astuple, dataclass
+from datetime import date
+from pathlib import Path
+
+STATE_SUBDIRECTORY = "agents-dotfiles"
+LOG_FILE = "usage.tsv"
+MACHINE_ID_FILE = "machine-id"
+SESSION_TOKENS_FILE = "session-tokens.json"
+PRIVATE_DIRECTORY_MODE = 0o700
+PRIVATE_FILE_MODE = 0o600
+
+
+@dataclass(frozen=True)
+class Event:
+    date: str
+    machine: str
+    agent: str
+    session: str
+    kind: str
+    name: str
+    invoked_by: str
+
+
+def state_dir(environ: Mapping[str, str]) -> Path:
+    xdg_state_home = environ.get("XDG_STATE_HOME", "")
+    if os.path.isabs(xdg_state_home):
+        return Path(xdg_state_home) / STATE_SUBDIRECTORY
+    return Path(environ["HOME"]) / ".local" / "state" / STATE_SUBDIRECTORY
+
+
+def machine_id(state: Path) -> str:
+    path = state / MACHINE_ID_FILE
+    with exclusive_lock(state):
+        if not path.exists():
+            replace_private_file(path, f"{uuid.uuid4()}\n")
+    return path.read_text().strip()
+
+
+def session_token(state: Path, agent: str, agent_session_id: str) -> str:
+    if not agent_session_id:
+        return ""
+    key = hashlib.sha256(f"{agent}:{agent_session_id}".encode()).hexdigest()
+    tokens_path = state / SESSION_TOKENS_FILE
+    with exclusive_lock(state):
+        tokens = json.loads(tokens_path.read_text()) if tokens_path.exists() else {}
+        token = tokens.get(key, {}).get("token") or secrets.token_hex(8)
+        tokens[key] = {"token": token, "last_seen": date.today().isoformat()}
+        replace_private_file(tokens_path, json.dumps(tokens, indent=2) + "\n")
+    return token
+
+
+def append(state: Path, event: Event) -> None:
+    make_private_dir(state)
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
+    descriptor = os.open(state / LOG_FILE, flags, PRIVATE_FILE_MODE)
+    try:
+        os.fchmod(descriptor, PRIVATE_FILE_MODE)
+        os.write(descriptor, ("\t".join(astuple(event)) + "\n").encode())
+    finally:
+        os.close(descriptor)
+
+
+def read_events(state: Path) -> list[Event]:
+    log = state / LOG_FILE
+    if not log.exists():
+        return []
+    return [Event(*line.split("\t")) for line in log.read_text().splitlines()]
+
+
+def make_private_dir(state: Path) -> None:
+    state.mkdir(mode=PRIVATE_DIRECTORY_MODE, parents=True, exist_ok=True)
+    os.chmod(state, PRIVATE_DIRECTORY_MODE)
+
+
+@contextmanager
+def exclusive_lock(state: Path) -> Iterator[None]:
+    make_private_dir(state)
+    descriptor = os.open(state, os.O_RDONLY)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def replace_private_file(path: Path, content: str) -> None:
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    with os.fdopen(descriptor, "w") as temporary_file:
+        temporary_file.write(content)
+    os.replace(temporary, path)

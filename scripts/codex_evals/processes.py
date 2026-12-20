@@ -36,16 +36,21 @@ class Process:
 class StubbedProcess:
     def __init__(self, outputs: list[str]):
         self.outputs = list(outputs)
+        self.launches: list[Launch] = []
 
     def run(
         self,
         _command: list[str],
-        _launch: Launch = DEFAULT_LAUNCH,
+        launch: Launch = DEFAULT_LAUNCH,
         /,
     ) -> str:
+        self.launches.append(launch)
         if len(self.outputs) > 1:
             return self.outputs.pop(0)
         return self.outputs[0]
+
+    def track_launches(self) -> list[Launch]:
+        return self.launches
 
 
 class GitStatus:

@@ -174,6 +174,20 @@ else
   pass "link-all leaves setup-git-for-agy alone"
 fi
 
+plan="$(make -C "$repo_root" -n link-tools TARGET_usage_bin=/tmp/u 2>&1)"
+if printf '%s' "$plan" | grep -q 'tools/usage/bin /tmp/u'; then
+  pass "link-tools stows the usage bin package"
+else
+  fail "link-tools stows the usage bin package (got: $plan)"
+fi
+
+plan="$(make -C "$repo_root" -n link-all HARNESSES=claude TARGET_claude=/tmp/probe 2>&1)"
+if printf '%s' "$plan" | grep -q 'tools/'; then
+  fail "link-all leaves tool packages alone"
+else
+  pass "link-all leaves tool packages alone"
+fi
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures failure(s)"
   exit 1

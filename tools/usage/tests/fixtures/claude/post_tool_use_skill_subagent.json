@@ -1,0 +1,27 @@
+{
+  "session_id": "3f2b8c1e-6a4d-4f7b-9c2e-1d5a7b8e9f01",
+  "transcript_path": "/home/user/.claude/projects/-home-user-project/3f2b8c1e-6a4d-4f7b-9c2e-1d5a7b8e9f01.jsonl",
+  "cwd": "/home/user/project",
+  "prompt_id": "9b1e2c3d-4f5a-4b6c-8d7e-0f1a2b3c4d5e",
+  "permission_mode": "default",
+  "effort": {
+    "level": "medium"
+  },
+  "model": "claude-haiku-5-5",
+  "context_window": {
+    "context_window_size": 1000000
+  },
+  "agent_id": "a4f9c2e1b7d3",
+  "agent_type": "general-purpose",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "pstack:correct"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "pstack:correct"
+  },
+  "tool_use_id": "toolu_01Z9x8C7v6B5n4M3l2K1jH0g",
+  "duration_ms": 3
+}
