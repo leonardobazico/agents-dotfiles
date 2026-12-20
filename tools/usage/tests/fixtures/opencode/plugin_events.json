@@ -1,0 +1,147 @@
+[
+  {
+    "event": {
+      "id": "evt_2937ba83b001QTdtlyvI1ByJ2l",
+      "created": 1797770684475,
+      "type": "session.execution.started",
+      "durable": {
+        "aggregateID": "ses_0000000000000RootSessionId",
+        "seq": 2,
+        "version": 1
+      },
+      "data": {
+        "sessionID": "ses_0000000000000RootSessionId"
+      }
+    }
+  },
+  {
+    "toolExecuted": {
+      "tool": "skill",
+      "codemode": false,
+      "sessionID": "ses_0000000000000RootSessionId",
+      "agent": "build",
+      "messageID": "msg_2937ba84d001JQ8e5Ybm2i2cFB",
+      "id": "call_1",
+      "input": {
+        "id": "correct"
+      },
+      "status": "completed",
+      "result": {
+        "output": "(cut)"
+      }
+    }
+  },
+  {
+    "toolExecuted": {
+      "tool": "read",
+      "codemode": false,
+      "sessionID": "ses_0000000000000RootSessionId",
+      "agent": "build",
+      "messageID": "msg_2937ba867001T1BheynsKynNBx",
+      "id": "call_2",
+      "input": {
+        "path": "/Users/example/config/opencode/skills/correct/SKILL.md"
+      },
+      "status": "completed",
+      "result": {
+        "output": "(cut)"
+      }
+    }
+  },
+  {
+    "toolExecuted": {
+      "tool": "subagent",
+      "codemode": false,
+      "sessionID": "ses_0000000000000RootSessionId",
+      "agent": "build",
+      "messageID": "msg_2937ba885001QNRV3Z1m87YVXO",
+      "id": "call_3",
+      "input": {
+        "agent": "general",
+        "description": "read a skill",
+        "prompt": "read the correct skill"
+      },
+      "status": "completed",
+      "result": {
+        "output": "(cut)"
+      }
+    }
+  },
+  {
+    "event": {
+      "id": "evt_2937ba8900012ECYWpPvJ9Wfxw",
+      "created": 1797770684560,
+      "type": "session.created",
+      "durable": {
+        "aggregateID": "ses_000000000000ChildSessionId",
+        "seq": 0,
+        "version": 1
+      },
+      "location": {
+        "directory": "/Users/example/work"
+      },
+      "data": {
+        "sessionID": "ses_000000000000ChildSessionId",
+        "projectID": "0000000000000000000000000000000000000000",
+        "location": {
+          "directory": "/Users/example/work"
+        },
+        "subpath": "",
+        "parentID": "ses_0000000000000RootSessionId",
+        "slug": "nimble-island",
+        "title": "read a skill",
+        "agent": "general",
+        "version": "2.5.1"
+      }
+    }
+  },
+  {
+    "event": {
+      "id": "evt_2937ba89c001IOol3GfWrqIaL7",
+      "created": 1797770684572,
+      "type": "session.execution.started",
+      "durable": {
+        "aggregateID": "ses_000000000000ChildSessionId",
+        "seq": 2,
+        "version": 1
+      },
+      "data": {
+        "sessionID": "ses_000000000000ChildSessionId"
+      }
+    }
+  },
+  {
+    "toolExecuted": {
+      "tool": "skill",
+      "codemode": false,
+      "sessionID": "ses_000000000000ChildSessionId",
+      "agent": "general",
+      "messageID": "msg_2937ba8a20014JC5PLFbXeXtT1",
+      "id": "call_5",
+      "input": {
+        "id": "correct"
+      },
+      "status": "completed",
+      "result": {
+        "output": "(cut)"
+      }
+    }
+  },
+  {
+    "toolExecuted": {
+      "tool": "read",
+      "codemode": false,
+      "sessionID": "ses_0000000000000RootSessionId",
+      "agent": "build",
+      "messageID": "msg_2937ba89900120k2b3stQJEINw",
+      "id": "call_4",
+      "input": {
+        "path": "/Users/example/config/opencode/skills/correct/SKILL.md"
+      },
+      "status": "completed",
+      "result": {
+        "output": "(cut)"
+      }
+    }
+  }
+]

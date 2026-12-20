@@ -24,6 +24,9 @@ PLUGIN_SKILLS = {
     ".gemini/config/plugins/pstack": ("correct",),
     ".gemini/config/plugins/superpowers": ("brainstorming",),
     ".gemini/config/plugins/other-plugin": ("hidden",),
+    ".cache/opencode/npm/git-superpowers-0a1b2c/1/node_modules/superpowers": (
+        "brainstorming",
+    ),
 }
 REPO_SKILL = "fake-repo-skill"
 
@@ -106,6 +109,9 @@ class UsageHomeTestCase(unittest.TestCase):
 
     def run_agy(self, payload, **extra_env: str):
         return self.run_agent("agy", payload, **extra_env)
+
+    def logged(self) -> list[list[str]]:
+        return [kind_name_invoked_by(line) for line in self.log_lines()]
 
     def log_lines(self) -> list[str]:
         log = self.state_home / "agents-dotfiles/usage.tsv"

@@ -1,0 +1,10 @@
+{
+  "event": "tool.execute.after",
+  "tool": "skill",
+  "args": {
+    "id": "correct"
+  },
+  "sessionID": "ses_000000000000ChildSessionId",
+  "parentID": "ses_0000000000000RootSessionId",
+  "directory": "/Users/example/work"
+}

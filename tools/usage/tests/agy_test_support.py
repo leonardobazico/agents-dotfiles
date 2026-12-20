@@ -1,4 +1,4 @@
-from usage_test_support import UsageHomeTestCase, kind_name_invoked_by, read_fixture
+from usage_test_support import UsageHomeTestCase, read_fixture
 
 SESSION_START = read_fixture("agy", "session_start")
 SUBAGENT_SESSION_START = read_fixture("agy", "session_start_subagent")
@@ -37,9 +37,6 @@ def reading(path, read: dict = SKILL_MD_READ) -> dict:
 class AgyTestCase(UsageHomeTestCase):
     def agy_skill_md(self, plugin: str = "pstack", skill: str = "correct") -> str:
         return str(self.home / AGY_PLUGINS / plugin / "skills" / skill / "SKILL.md")
-
-    def logged(self) -> list[list[str]]:
-        return [kind_name_invoked_by(line) for line in self.log_lines()]
 
     def assert_empty_reply(self, result):
         self.assertEqual(result.returncode, 0, result.stderr)

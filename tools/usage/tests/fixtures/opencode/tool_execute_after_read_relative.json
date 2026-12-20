@@ -1,0 +1,9 @@
+{
+  "event": "tool.execute.after",
+  "tool": "read",
+  "args": {
+    "path": "../config/opencode/skills/correct/SKILL.md"
+  },
+  "sessionID": "ses_0000000000000RootSessionId",
+  "directory": "/Users/example/work"
+}

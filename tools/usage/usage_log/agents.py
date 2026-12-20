@@ -64,12 +64,16 @@ def claude_tool_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]
         "Skill": lambda: catalog.resolve(tool_input.get("skill", "")),
         "Read": lambda: catalog.resolve_path(tool_input.get("file_path", "")),
     }
-    resolver = resolvers.get(payload.get("tool_name"))
-    name = resolver() if resolver else None
-    if name is None:
-        return []
     invoked_by = "subagent" if payload.get("agent_id") else "model"
-    return [("skill", name, invoked_by)]
+    return tool_occurrences(resolvers, payload.get("tool_name"), invoked_by)
+
+
+def tool_occurrences(
+    resolvers: dict[str, Callable[[], str | None]], tool: str, invoked_by: str
+) -> list[Occurrence]:
+    resolver = resolvers.get(tool)
+    name = resolver() if resolver else None
+    return [("skill", name, invoked_by)] if name else []
 
 
 def codex_tool_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
@@ -144,6 +148,26 @@ def is_agy_top_level(payload: dict) -> bool:
     return payload.get("conversationId") == agy_session_id(payload)
 
 
+def opencode_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
+    event = payload.get("event")
+    if event == "session.execution.started":
+        return [] if payload.get("parentID") else [("session", "", "")]
+    if event != "tool.execute.after":
+        return []
+    args = payload.get("args", {})
+    path = os.path.join(payload.get("directory", ""), expand_home(args.get("path", "")))
+    resolvers = {
+        "skill": lambda: catalog.resolve_opencode(args.get("id", "")),
+        "read": lambda: catalog.resolve_path(path),
+    }
+    invoked_by = "subagent" if payload.get("parentID") else "model"
+    return tool_occurrences(resolvers, payload.get("tool"), invoked_by)
+
+
+def opencode_session_id(payload: dict) -> str:
+    return payload.get("parentID") or payload.get("sessionID", "")
+
+
 AGENT_HOOKS: dict[str, AgentHooks] = {
     "claude": snake_case_hooks("/", claude_tool_events),
     "codex": snake_case_hooks("$", codex_tool_events),
@@ -153,5 +177,8 @@ AGENT_HOOKS: dict[str, AgentHooks] = {
         agy_session_id,
         reply=AGY_EMPTY_REPLY,
         continuation_prompt=lambda payload: payload.get("lastUserInput", ""),
+    ),
+    "opencode": AgentHooks(
+        opencode_events, is_prompt=lambda _: False, session_id=opencode_session_id
     ),
 }

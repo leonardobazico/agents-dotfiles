@@ -12,8 +12,9 @@ TARGET_codex    := $(HOME)/.codex
 TOOLS_DIR        := $(CURDIR)/tools
 TOOLS            := usage
 
-TOOL_TARGETS_usage := bin
-TARGET_usage_bin   := $(HOME)/.local/bin
+TOOL_TARGETS_usage    := bin opencode
+TARGET_usage_bin      := $(HOME)/.local/bin
+TARGET_usage_opencode := $(HOME)/.config/opencode
 
 STOW_PACKAGE         := $(CURDIR)/scripts/stow-package.sh
 INSTALL_DEPENDENCIES := $(CURDIR)/scripts/install-dependencies.sh
@@ -87,8 +88,10 @@ unlink-tools: ##@tools Unlink every tool package and restore backups
 relink-tools: ##@tools Relink every tool package (update after changes)
 	@$(foreach p,$(TOOL_PAIRS), $(STOW_PACKAGE) relink $(TOOLS_DIR)/$(p) $(TARGET_$(subst /,_,$(p))) && ) true
 
-setup-usage: ##@tools Install the Antigravity usage plugin when agy is on PATH
+setup-usage: ##@tools Link usage-log and its OpenCode plugin, and install the Antigravity plugin when agy is on PATH
 	$(TOOLS_DIR)/usage/setup-usage.sh
+	@$(MAKE) link-tools TOOLS=usage TARGET_usage_bin="$(TARGET_usage_bin)" TARGET_usage_opencode="$(TARGET_usage_opencode)" || { \
+		status=$$?; echo "setup-usage: partial setup; Antigravity plugin handled but tool linking failed" >&2; exit $$status; }
 
 setup-rtk: ##@rtk Install rtk integrations
 	$(TOOLS_DIR)/rtk/setup-rtk.sh

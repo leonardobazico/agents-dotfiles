@@ -11,14 +11,16 @@ Owned by `tools/usage`:
 | File | Stowed to |
 | -- | -- |
 | `bin/usage-log` | `~/.local/bin/usage-log` |
+| `opencode/plugins/usage-log.js` | `~/.config/opencode/plugins/usage-log.js` |
 | `antigravity-plugin/` | Copied to `~/.gemini/config/plugins/agents-dotfiles-usage/` by `agy plugin install` |
 | `setup-usage.sh` | Repository only |
 
-`make link-tools TOOLS=usage` links `bin/usage-log`; `make link-tools` links every tool package. `make setup-usage` runs
-`setup-usage.sh`, which installs the Antigravity plugin with `agy plugin install <absolute path>` when `agy` is on
-`PATH` and prints a skip line otherwise. `agy plugin install` copies the folder, so rerun `make setup-usage` after
-changing it. It stays out of `link-all`, like the other setup targets. The plugin is a native Antigravity plugin with
-`hooks.json` at its root, which leaves `~/.gemini/config/hooks.json` free for other tools.
+`make setup-usage` sets up a machine in one step. It runs `setup-usage.sh`, which installs the Antigravity plugin with
+`agy plugin install <absolute path>` when `agy` is on `PATH` and prints a skip line otherwise, then links
+`bin/usage-log` and the OpenCode plugin through `make link-tools TOOLS=usage`. Every hook exits 0 without logging until
+`usage-log` is linked. `agy plugin install` copies the folder, so rerun `make setup-usage` after changing it. It stays
+out of `link-all`, like the other setup targets. The plugin is a native Antigravity plugin with `hooks.json` at its
+root, which leaves `~/.gemini/config/hooks.json` free for other tools.
 
 Named here, owned elsewhere:
 
@@ -30,7 +32,8 @@ Named here, owned elsewhere:
   the hooks before it in place.
 - `AGENTS_DOTFILES_USAGE_OFF=1` in the child environment of `scripts/run_claude_evals.py` and
   `scripts/codex_evals/codex_agent.py`, so eval sessions are not counted.
-- `TOOLS`, `TOOL_TARGETS_usage`, `TARGET_usage_bin`, and the `setup-usage` target in the `Makefile`.
+- `TOOLS`, `TOOL_TARGETS_usage`, `TARGET_usage_bin`, `TARGET_usage_opencode`, and the `setup-usage` target in the
+  `Makefile`.
 
 ## State
 
@@ -51,7 +54,7 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | -- | -- |
 | date | `YYYY-MM-DD`, local time |
 | machine | The UUID from `machine-id` |
-| agent | `claude`, `codex`, or `agy` |
+| agent | `claude`, `codex`, `agy`, or `opencode` |
 | session | 16 hex characters, never the agent's session id; empty for `rule-check` |
 | kind | `session` or `skill` |
 | name | The skill name; empty for `session` |
@@ -61,8 +64,10 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 
 - A skill name is logged only when it is on the allowlist built from what is installed: `pstack:<folder>` and
   `superpowers:<folder>` from `~/.claude/plugins/cache/*/<plugin>/*/skills/`,
-  `~/.codex/plugins/cache/*/<plugin>/*/skills/`, and `~/.gemini/config/plugins/<plugin>/skills/`, and bare folder names
-  from this repo's `shared/skills/` (except `templates`). The repo is found from the real path of `bin/usage-log`.
+  `~/.codex/plugins/cache/*/<plugin>/*/skills/`, `~/.gemini/config/plugins/<plugin>/skills/`, and
+  `~/.cache/opencode/npm/git-<plugin>-*/*/node_modules/<plugin>/skills/`; `pstack:<name>` for each name in
+  `~/.config/opencode/pstack/installed-skills.txt` whose folder is in `~/.config/opencode/skills/`; and bare folder
+  names from this repo's `shared/skills/` (except `templates`). The repo is found from the real path of `bin/usage-log`.
   Anything else is dropped.
 - Claude Code: `SessionStart` logs one `session` line. Its matcher leaves out `resume`, which keeps the original session
   id (`claude --help`, `--fork-session`), and `compact`, which continues the session. A `Skill` tool call logs `model`,
@@ -100,6 +105,22 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
   plugin's commands guard a missing `~/.local/bin/usage-log` the same way. They run synchronously on every model call
   and every `read_file`; each costs about 50 ms (about 60 ms with macOS's `/usr/bin/python3`, which the desktop app
   finds first because its `PATH` lacks Homebrew), mostly Python start-up.
+- OpenCode: the plugin in `opencode/plugins/` uses the V2 plugin API (`setup(ctx)`), which OpenCode 2.5.1 loads from
+  `~/.config/opencode/plugins/`, the folder `rtk.ts` already uses. It has no V1 `server()` entry point: the repo's
+  `opencode.json` already needs V2. For each call it starts `~/.local/bin/usage-log opencode` detached, writes one JSON
+  object to its stdin, and does not wait. A missing binary is skipped, and every error is swallowed. The payload is
+  `{"event", "tool", "args", "sessionID", "parentID", "directory"}`. `args` is the tool's input. `parentID` is the root
+  session of a subagent and is left out otherwise. `directory` is the plugin's `ctx.location.directory`.
+- OpenCode: `opencode run` delivered no `session.created` for its own session, only for the subagent's, likely because
+  creating the session is what loads the plugin. So the plugin sends `session.execution.started` once per session id per
+  plugin process instead. A session that runs after OpenCode restarts counts again. `session.created` carries `parentID`
+  for a subagent session, and the plugin maps each subagent session to its root. A start with a `parentID` is not a
+  session.
+- OpenCode: `tool.execute.after` (V2 `ctx.tool.hook("execute.after")`) with status `completed` logs `model`, or
+  `subagent` with a `parentID`. Failed calls are dropped. For the `skill` tool, `args.id` resolves to `pstack:<id>` when
+  the listing names it, else to a bare repo skill, else to `superpowers:<id>`; anything else is dropped. A `read` whose
+  `args.path` resolves into a skills folder above counts too; relative paths resolve against `directory`. The session id
+  is `parentID`, else `sessionID`, so a subagent shares its root's token. OpenCode has no prompt hook here.
 - One load seen by two hooks counts once: the prompt's names are kept per session, and the first `Skill`, `Read`, or
   shell load of one of them by the main agent is not logged again. A new prompt replaces the session's names. Later
   loads, other skills, and subagent loads count separately.
@@ -112,6 +133,11 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 - `tests/fixtures/agy/` holds payloads captured from `agy -p` 1.5.32 on 2026-12-20 through a capture plugin in a scratch
   workspace's `.agents/plugins/`, so no live config changed. Private values and ids are replaced and the tool results
   are cut. The woken-turn fixture's `lastUserInput` is shortened.
+- `tests/fixtures/opencode/` holds what the plugin sent from `opencode run --standalone` 2.5.1 on 2026-12-20, and
+  `plugin_events.json` the V2 events and tool results it received. A local OpenAI-compatible stub served scripted tool
+  calls, so no provider account was needed, and `HOME` and the XDG directories were temporary, so no live config
+  changed. Ids and paths are replaced and tool results cut. `tests/opencode_plugin_driver.mjs` replays those events into
+  the plugin under `node`, as the plugin host.
 - Every Claude Code usage hook runs with `async: true`: they add no context, so a session never waits on them. The
   prompt hook finishes long before the model's first tool call, so deduplication does not depend on the order. Codex
   usage hooks run synchronously, before the turn goes on; each call costs about 50 ms, mostly Python start-up.
@@ -121,8 +147,8 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 
 ## Per-machine check
 
-Run on each machine before its counting window starts, after `make link-tools TOOLS=usage` and `make relink-harnesses`.
-Watch the log with `tail -f "${XDG_STATE_HOME:-$HOME/.local/state}/agents-dotfiles/usage.tsv"`.
+Run on each machine before its counting window starts, after `make setup-usage` and `make relink-harnesses`. Watch the
+log with `tail -f "${XDG_STATE_HOME:-$HOME/.local/state}/agents-dotfiles/usage.tsv"`.
 
 Claude Code:
 
@@ -145,6 +171,15 @@ Codex:
 6. Ask for a task where one skill loads another. Expect one `skill` line per skill loaded.
 7. Resume the session with `codex resume`. Expect no new `session` line.
 8. Confirm no line holds a path, prompt text, or the session id.
+
+OpenCode, after `make setup-usage`:
+
+1. Start a new session in the TUI and send a prompt. Expect one `session` line.
+2. Ask for a task the model answers by loading a skill. Expect one `skill` line with `model`.
+3. Ask for a subagent that loads a skill. Expect one `skill` line with `subagent` and no second `session` line.
+4. Ask for a skill from `shared/skills/` and one from superpowers. Expect the bare and `superpowers:` names.
+5. Type `/<pstack-skill>` as a command. Record whether a line appears; slash loading was not checked.
+6. Confirm no line holds a path, prompt text, or the session id.
 
 Antigravity, after `make setup-usage`:
 

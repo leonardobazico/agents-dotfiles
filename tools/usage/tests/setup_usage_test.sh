@@ -39,6 +39,21 @@ else
   fail "make setup-usage did not install the plugin: $(cat "$test_root/out")"
 fi
 
+usage_bin="$test_root/usage-bin"
+usage_opencode="$test_root/usage-opencode"
+usage_make() {
+  HOME="$test_root/home" AGY_CALLS="$test_root/calls" PATH="$test_root/stub-bin:$PATH" \
+    make -C "$repo_root" "$1" TARGET_usage_bin="$usage_bin" TARGET_usage_opencode="$usage_opencode" \
+    >"$test_root/out" 2>&1
+}
+if usage_make setup-usage && usage_make setup-usage &&
+  [ -L "$usage_bin/usage-log" ] && [ -L "$usage_opencode/plugins/usage-log.js" ] &&
+  [ -z "$(find "$usage_bin" "$usage_opencode" -name '*.bak')" ]; then
+  pass "make setup-usage links usage-log and the OpenCode plugin, and a rerun adds no backups"
+else
+  fail "make setup-usage did not link the usage packages: $(cat "$test_root/out")"
+fi
+
 if HOME="$test_root/home" PATH="$system_path" "$setup" >"$test_root/out" 2>&1 &&
   grep -q "^setup-usage: agy not found on PATH; skipping" "$test_root/out"; then
   pass "setup-usage without agy exits 0 with a skip line"
