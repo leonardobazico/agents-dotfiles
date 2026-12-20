@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# A git hook exports the repository's location (GIT_DIR, GIT_INDEX_FILE, ...).
+# Tests that run git in a temp dir would otherwise write into this repository.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd -P)"
 
