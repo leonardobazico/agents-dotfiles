@@ -33,8 +33,8 @@ Named here, owned elsewhere:
   the hooks before it in place.
 - `AGENTS_DOTFILES_USAGE_OFF=1` in the child environment of `scripts/run_claude_evals.py` and
   `scripts/codex_evals/codex_agent.py`, so eval sessions are not counted.
-- `TOOLS`, `TOOL_TARGETS_usage`, `TARGET_usage_bin`, `TARGET_usage_opencode`, and the `setup-usage` target in the
-  `Makefile`.
+- `TOOLS`, `TOOL_TARGETS_usage`, `TARGET_usage_bin`, `TARGET_usage_opencode`, and the `setup-usage` and `usage-summary`
+  targets in the `Makefile`.
 
 ## State
 
@@ -48,6 +48,7 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | `session-tokens.json` | SHA-256 of `<agent>:<session id>` mapped to a random token and its last-seen date |
 | `pending-prompt.json` | SHA-256 of the session id mapped to the skill names its latest prompt named, for the 32 most recent sessions |
 | `last-prompt.json` | Antigravity only: SHA-256 of the session id mapped to a SHA-256 of its latest prompt, for the 32 most recent sessions |
+| `last-summary` | The last day `make usage-summary` recorded, as `YYYY-MM-DD` |
 
 A damaged `.json` file reads as empty and is replaced on its next write, so it costs at most the session tokens and
 pending prompts it held rather than stopping every hook.
@@ -148,8 +149,8 @@ pending prompts it held rather than stopping every hook.
 - `AGENTS_DOTFILES_USAGE_OFF` set to any non-empty value turns logging off.
 - In a hook mode (`claude`, `codex`, `agy`, `opencode`), any error exits 0 with no output (`{}` for Antigravity) and no
   log line, even when `usage_log` cannot be imported. A broken logger shows up as missing `session` lines, not as a
-  blocked session. `rule-check` is run by a check, so an import failure prints its traceback and exits non-zero;
-  `tests/broken_install_test.py` holds `bin/usage-log`'s hook replies to `usage_log.agents`.
+  blocked session. `summary` and `rule-check` are run by a human or a check, so an import failure prints its traceback
+  and exits non-zero; `tests/broken_install_test.py` holds `bin/usage-log`'s hook replies to `usage_log.agents`.
 
 ## Rule table
 
@@ -163,6 +164,31 @@ yet. The table lives here rather than in `shared/agents-md/`, which is stowed in
 A check reports that it fired with `usage-log rule-check <rule-id>`. It logs one `rule-check` line with empty agent and
 session, because a check is not an agent session. An ID not in the table, a missing ID, or extra arguments log nothing.
 It prints nothing and exits 0.
+
+## Summary
+
+`make usage-summary` runs `usage-log summary` on one machine. Its window runs from the day after `last-summary`, or from
+the first logged day, to yesterday; today is left out because it is still being logged. It prints a markdown summary of
+the window:
+
+- Sessions per agent. An agent with no `session` line reads `not measured`, never 0.
+- Below the sessions table, one note per agent whose payload cannot tell a subagent's start from a session's, saying its
+  count includes subagents. Only Codex: its captured payloads carry no subagent marker. Claude Code fires no
+  `SessionStart` for a subagent, and Antigravity and OpenCode name the root of a subagent.
+- Per agent, skill, and invoked-by: uses, and sessions with any use, counted by distinct session token. An empty
+  invoked-by reads `unknown`.
+- Per rule in `agents-md-rules.tsv`: its enforcer and check count, or `not wired` when `reports-firing` is `no`.
+
+The heading names the machine by its label from the beads memory `machine-labels`, a JSON object mapping machine UUID to
+label (`bd remember --key machine-labels '{"<uuid>": "a"}'`); an unmapped UUID shows as itself. The summary holds only
+agent names, skill names, rule IDs, enforcers, dates, and counts.
+
+It then asks for confirmation. Only `y` or `yes` goes on; anything else writes nothing. On confirmation it creates a
+beads `chore` labeled `usage-summary` with the summary as its description, trims the log to events after the window,
+drops `session-tokens.json` entries last seen in the window, writes `last-summary`, and runs `make beads-push`. The log
+is trimmed before the push, so a failed push is retried with `make beads-push` alone; a rerun of `make usage-summary`
+starts after the recorded window instead of recording it twice. `usage-log` appends and trims under one lock on the
+state directory, so a hook that fires during the trim is not lost.
 
 ## Per-machine check
 
@@ -189,7 +215,8 @@ Codex:
 5. Type `$<repo-skill> <task>` for a skill from `shared/skills/`. Expect one `skill` line with `user`.
 6. Ask for a task where one skill loads another. Expect one `skill` line per skill loaded.
 7. Resume the session with `codex resume`. Expect no new `session` line.
-8. Confirm no line holds a path, prompt text, or the session id.
+8. Ask for a subagent that reads a skill. Record whether a second `session` line appears; the summary assumes it does.
+9. Confirm no line holds a path, prompt text, or the session id.
 
 OpenCode, after `make setup-usage`:
 

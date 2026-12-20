@@ -7,13 +7,14 @@ from datetime import date
 from pathlib import Path
 from typing import TextIO
 
-from usage_log import agents, rules, store
+from usage_log import agents, rules, store, summary
+from usage_log.beads import BeadsCli
 from usage_log.catalog import SkillCatalog
 
 USAGE_OFF_VARIABLE = "AGENTS_DOTFILES_USAGE_OFF"
 REPO_ROOT = Path(__file__).resolve().parents[3]
-RULES_TABLE = REPO_ROOT / "tools/usage/agents-md-rules.tsv"
 RULE_CHECK = "rule-check"
+SUMMARY = "summary"
 
 
 def main(
@@ -23,6 +24,10 @@ def main(
     environ: Mapping[str, str] = os.environ,
 ) -> int:
     command = arguments[0] if arguments else ""
+    if command == SUMMARY:
+        terminal = summary.Terminal(stdin, stdout)
+        beads = BeadsCli.create(REPO_ROOT)
+        return summary.run(store.state_dir(environ), date.today(), beads, terminal)
     if command == RULE_CHECK:
         log_failing_open(environ, lambda: log_rule_check(arguments[1:], environ))
         return 0
@@ -40,7 +45,7 @@ def log_failing_open(environ: Mapping[str, str], log: Callable[[], None]) -> Non
 
 def log_rule_check(arguments: list[str], environ: Mapping[str, str]) -> None:
     [rule_id] = arguments
-    if rule_id not in {rule.id for rule in rules.load(RULES_TABLE)}:
+    if rule_id not in {rule.id for rule in rules.load(rules.TABLE)}:
         return
     state = store.state_dir(environ)
     today = date.today().isoformat()

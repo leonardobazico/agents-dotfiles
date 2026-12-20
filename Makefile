@@ -39,7 +39,7 @@ TOOL_PAIRS = $(foreach t,$(TOOLS),$(if $(TOOL_TARGETS_$(t)),,$(error no TOOL_TAR
 	link-all unlink-all relink-all \
 	setup-rtk teardown-rtk \
 	setup-beads teardown-beads beads-push \
-	setup-usage \
+	setup-usage usage-summary \
 	install-dependencies \
 	setup-dev \
 	setup-git-for-agy \
@@ -97,6 +97,9 @@ setup-usage: ##@tools Link usage-log and its OpenCode plugin, and install the An
 	$(TOOLS_DIR)/usage/setup-usage.sh
 	@$(MAKE) link-tools TOOLS=usage TARGET_usage_bin="$(TARGET_usage_bin)" TARGET_usage_opencode="$(TARGET_usage_opencode)" || { \
 		status=$$?; echo "setup-usage: partial setup; Antigravity plugin handled but tool linking failed" >&2; exit $$status; }
+
+usage-summary: ##@tools Summarize this machine's usage log into beads after confirmation
+	$(TOOLS_DIR)/usage/bin/usage-log summary
 
 setup-rtk: ##@rtk Install rtk integrations
 	$(TOOLS_DIR)/rtk/setup-rtk.sh

@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+TABLE = Path(__file__).resolve().parents[1] / "agents-md-rules.tsv"
 COLUMNS = ["id", "quote", "enforcer", "reports-firing"]
 REPORTS_FIRING = {"yes": True, "no": False}
 BULLET = re.compile(r"^(- |\d+\. )")

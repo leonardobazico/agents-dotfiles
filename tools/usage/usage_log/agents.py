@@ -25,6 +25,7 @@ class AgentHooks:
     session_id: Callable[[dict], str]
     reply: str = ""
     continuation_prompt: Callable[[dict], str] | None = None
+    sessions_include_subagents: bool = False
 
 
 def no_events(_payload: dict, _catalog: SkillCatalog) -> list[Occurrence]:
@@ -38,7 +39,9 @@ def hooks_for(agent: str) -> AgentHooks:
     return AGENT_HOOKS.get(agent, NO_HOOKS)
 
 
-def snake_case_hooks(bare_sigil: str, tool_events: Parser) -> AgentHooks:
+def snake_case_hooks(
+    bare_sigil: str, tool_events: Parser, sessions_include_subagents: bool = False
+) -> AgentHooks:
     def events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
         hook_event = payload.get("hook_event_name")
         if hook_event == "SessionStart":
@@ -55,6 +58,7 @@ def snake_case_hooks(bare_sigil: str, tool_events: Parser) -> AgentHooks:
         events=events,
         is_prompt=lambda payload: payload.get("hook_event_name") == PROMPT_HOOK_EVENT,
         session_id=lambda payload: payload.get("session_id", ""),
+        sessions_include_subagents=sessions_include_subagents,
     )
 
 
@@ -170,7 +174,7 @@ def opencode_session_id(payload: dict) -> str:
 
 AGENT_HOOKS: dict[str, AgentHooks] = {
     "claude": snake_case_hooks("/", claude_tool_events),
-    "codex": snake_case_hooks("$", codex_tool_events),
+    "codex": snake_case_hooks("$", codex_tool_events, sessions_include_subagents=True),
     "agy": AgentHooks(
         agy_events,
         is_agy_prompt,

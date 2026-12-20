@@ -123,14 +123,30 @@ def read_json_object(path: Path) -> dict:
 
 
 def append(state: Path, event: Event) -> None:
-    make_private_dir(state)
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
-    descriptor = os.open(state / LOG_FILE, flags, PRIVATE_FILE_MODE)
-    try:
-        os.fchmod(descriptor, PRIVATE_FILE_MODE)
-        os.write(descriptor, ("\t".join(astuple(event)) + "\n").encode())
-    finally:
-        os.close(descriptor)
+    with exclusive_lock(state):
+        descriptor = os.open(state / LOG_FILE, flags, PRIVATE_FILE_MODE)
+        try:
+            os.fchmod(descriptor, PRIVATE_FILE_MODE)
+            os.write(descriptor, log_line(event).encode())
+        finally:
+            os.close(descriptor)
+
+
+def log_line(event: Event) -> str:
+    return "\t".join(astuple(event)) + "\n"
+
+
+def keep_events_after(state: Path, day: str) -> None:
+    with exclusive_lock(state):
+        kept = [event for event in read_events(state) if event.date > day]
+        replace_private_file(state / LOG_FILE, "".join(map(log_line, kept)))
+
+
+def forget_sessions_last_seen_by(state: Path, day: str) -> None:
+    with editing_json(state / SESSION_TOKENS_FILE) as tokens:
+        for key in [key for key, seen in tokens.items() if seen["last_seen"] <= day]:
+            del tokens[key]
 
 
 def read_events(state: Path) -> list[Event]:
