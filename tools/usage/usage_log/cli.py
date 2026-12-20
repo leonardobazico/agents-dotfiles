@@ -1,17 +1,19 @@
 import json
 import os
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from datetime import date
 from pathlib import Path
 from typing import TextIO
 
-from usage_log import agents, store
+from usage_log import agents, rules, store
 from usage_log.catalog import SkillCatalog
 
 USAGE_OFF_VARIABLE = "AGENTS_DOTFILES_USAGE_OFF"
 REPO_ROOT = Path(__file__).resolve().parents[3]
+RULES_TABLE = REPO_ROOT / "tools/usage/agents-md-rules.tsv"
+RULE_CHECK = "rule-check"
 
 
 def main(
@@ -20,12 +22,30 @@ def main(
     stdout: TextIO = sys.stdout,
     environ: Mapping[str, str] = os.environ,
 ) -> int:
-    agent = arguments[0] if arguments else ""
-    if not environ.get(USAGE_OFF_VARIABLE):
-        with suppress(Exception):
-            log_hook_payload(agent, stdin.read(), environ)
-    stdout.write(agents.hooks_for(agent).reply)
+    command = arguments[0] if arguments else ""
+    if command == RULE_CHECK:
+        log_failing_open(environ, lambda: log_rule_check(arguments[1:], environ))
+        return 0
+    log_failing_open(environ, lambda: log_hook_payload(command, stdin.read(), environ))
+    stdout.write(agents.hooks_for(command).reply)
     return 0
+
+
+def log_failing_open(environ: Mapping[str, str], log: Callable[[], None]) -> None:
+    if environ.get(USAGE_OFF_VARIABLE):
+        return
+    with suppress(Exception):
+        log()
+
+
+def log_rule_check(arguments: list[str], environ: Mapping[str, str]) -> None:
+    [rule_id] = arguments
+    if rule_id not in {rule.id for rule in rules.load(RULES_TABLE)}:
+        return
+    state = store.state_dir(environ)
+    today = date.today().isoformat()
+    event = store.Event(today, store.machine_id(state), "", "", RULE_CHECK, rule_id, "")
+    store.append(state, event)
 
 
 def log_hook_payload(agent: str, raw_payload: str, environ: Mapping[str, str]) -> None:

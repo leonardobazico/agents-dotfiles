@@ -1,0 +1,98 @@
+id	quote	enforcer	reports-firing
+scope-and-precedence-1	If a repository-level `AGENTS.md` is silent on a topic	prose-only	no
+scope-and-precedence-2	If a repository-level `AGENTS.md` partially refines a topic	prose-only	no
+scope-and-precedence-3	If a repository-level `AGENTS.md` contradicts this file	prose-only	no
+scope-and-precedence-4	If multiple nested `AGENTS.md` files exist	prose-only	no
+scope-and-precedence-5	If no repository-level `AGENTS.md` exists	prose-only	no
+tone-1	Be concise.	prose-only	no
+tone-2	Write like smart caveman	prose-only	no
+tone-3	No preamble announcing what you are about to do	prose-only	no
+tone-4	Do not hedge when the answer is known	prose-only	no
+tone-5	A skill's checklist or narration does not license verbose output.	prose-only	no
+tone-6	Do not restate work already visible in diffs or tool output.	prose-only	no
+tone-7	When quoting existing code or commands, preserve them verbatim.	prose-only	no
+tone-8	No emojis anywhere	prose-only	no
+tone-9	Avoid em dashes and decorative symbols	prose-only	no
+response-shape-1	Open with the actionable result	prose-only	no
+response-shape-2	Multi-step work goes in a numbered list	prose-only	no
+response-shape-3	If anything stays open, end with one concrete next action.	prose-only	no
+response-shape-4	Finish the current issue before raising secondary ones	prose-only	no
+response-shape-5	In multi-turn work, open with position	prose-only	no
+response-shape-6	Give time estimates in concrete units	prose-only	no
+response-shape-7	After implementation or repair work, state what now works	prose-only	no
+response-shape-8	Errors are matter-of-fact	prose-only	no
+response-shape-9	Cap displayed lists at 5 items per group	prose-only	no
+response-shape-10	Overrides: an explain request or a depth artifact	prose-only	no
+working-style-1	Inspect relevant code and local instructions before editing.	prose-only	no
+working-style-2	Do not assume the stack, architecture, or commands.	prose-only	no
+working-style-3	Prefer small, reversible changes over broad rewrites.	prose-only	no
+working-style-4	Explain intent before substantial implementation work.	prose-only	no
+verification-loop-1	what you will change	prose-only	no
+verification-loop-2	how you will verify it	prose-only	no
+extreme-programming-defaults-1	**YAGNI**	prose-only	no
+extreme-programming-defaults-2	**Test-first**	prose-only	no
+extreme-programming-defaults-3	**Simplicity**	prose-only	no
+extreme-programming-defaults-4	**Leave optimization until last**	prose-only	no
+extreme-programming-defaults-5	**Incremental design**	prose-only	no
+extreme-programming-defaults-6	**DRY**	habit-hooks	no
+testing-philosophy-1	Prefer **sociable tests** over solitary ones.	prose-only	no
+testing-philosophy-2	Follow **classical TDD**	prose-only	no
+testing-philosophy-3	Avoid mock-style verification frameworks.	prose-only	no
+testing-philosophy-4	Prefer **Nullables** over test doubles	prose-only	no
+testing-philosophy-5	Stub external services and run real infrastructure in containers	prose-only	no
+testing-philosophy-6	Prefer pre-recorded response files for stubbed APIs	prose-only	no
+testing-philosophy-7	For implementation changes: add or update a failing test first	prose-only	no
+testing-philosophy-8	Java/Kotlin: Mockito, MockK -> WireMock -> Testcontainers	prose-only	no
+testing-philosophy-9	TypeScript: `jest.mock`, `vi.mock` -> MSW	prose-only	no
+testing-philosophy-10	Go: gomock, `testify/mock` -> `httptest`	prose-only	no
+testing-philosophy-11	Python: `unittest.mock`, `pytest-mock` -> `responses`	prose-only	no
+code-clarity-1	**Dependency Injection**	prose-only	no
+code-clarity-2	Default to **code as documentation**	prose-only	no
+code-clarity-3	Use **verb-phrase method names**	prose-only	no
+code-clarity-4	Prefer **descriptive, intention-revealing names**	prose-only	no
+code-clarity-5	Prefer **full names over acronyms and abbreviations**	prose-only	no
+code-clarity-6	Avoid `else if` and cascading `if/else` chains.	prose-only	no
+code-clarity-7	Apply functional programming basics where practical	prose-only	no
+code-clarity-8	Prefer short functions and small focused units.	habit-hooks	no
+comments-1	**Name it.**	prose-only	no
+comments-2	**Test it.**	prose-only	no
+comments-3	**Keep it.**	prose-only	no
+test-code-exception-1	`// Arrange`, `// Act`, `// Assert` comments are allowed	prose-only	no
+test-code-exception-2	DRY applies less strictly in tests.	prose-only	no
+planning-and-execution-1	Clarify scope before implementation.	prose-only	no
+planning-and-execution-2	Break work into small, testable steps.	prose-only	no
+planning-and-execution-3	Plan tasks vertically	prose-only	no
+planning-and-execution-4	Start with the happy path.	prose-only	no
+planning-and-execution-5	Surface assumptions and risks early.	prose-only	no
+planning-and-execution-6	Prefer incremental delivery over broad rewrites.	prose-only	no
+enforcement-order-1	Architecture: make the wrong state impossible	prose-only	no
+enforcement-order-2	Deterministic checks and scripts	prose-only	no
+enforcement-order-3	Prose: a skill or `AGENTS.md` rule, only for judgment calls.	prose-only	no
+enforcement-order-4	Human steps: only where a human must act	prose-only	no
+code-review-mindset-1	correctness issues	prose-only	no
+code-review-mindset-2	behavioral regressions	prose-only	no
+code-review-mindset-3	missing or weak test coverage	prose-only	no
+code-review-mindset-4	unclear assumptions	prose-only	no
+code-review-mindset-5	operational or maintainability risks	prose-only	no
+safety-rules-1	Do not revert unrelated user changes without explicit instruction.	prose-only	no
+safety-rules-2	Never add `Co-Authored-By` or `Claude-Session` trailers	prose-only	no
+safety-rules-3	Avoid destructive git or filesystem operations	prose-only	no
+safety-rules-4	Respect `.gitignore`.	prose-only	no
+safety-rules-5	Do not commit superpowers-generated working files	prose-only	no
+safety-rules-6	Treat generated files as outputs.	prose-only	no
+safety-rules-7	If the worktree is dirty, run `git status` before editing	prose-only	no
+safety-rules-8	If unrelated local changes overlap with files you must edit	prose-only	no
+documentation-hygiene-1	Update the repository-level `AGENTS.md` when the rule is local	prose-only	no
+documentation-hygiene-2	Update the repository `README.md` or linked architecture docs	prose-only	no
+documentation-hygiene-3	Update this file (the user-level `AGENTS.md`)	prose-only	no
+documentation-hygiene-4	If the rule changes how an agent behaves	prose-only	no
+documentation-hygiene-5	If the rule explains how a human contributor	prose-only	no
+documentation-hygiene-6	If the rule does both	prose-only	no
+superpowers-overrides-1	Testing follows `Testing philosophy` and the `testing-without-mocks` skill	prose-only	no
+superpowers-overrides-2	Never commit a spec, plan, or working file a superpowers skill produced	prose-only	no
+superpowers-overrides-3	Every superpowers subagent dispatch carries the governing `AGENTS.md` rules	prose-only	no
+superpowers-overrides-4	A skill's own formatting licenses nothing	prose-only	no
+superpowers-overrides-5	Detail: `superpowers-overrides.md`, beside this file.	prose-only	no
+file-maintenance-1	**Continuous updates.**	prose-only	no
+file-maintenance-2	**Token cap.**	prose-only	no
+file-maintenance-3	**Anti-pattern log.**	prose-only	no

@@ -77,6 +77,7 @@ class UsageHomeTestCase(unittest.TestCase):
         make_skill(self.repo / "shared/skills", "templates")
         package = self.repo / "tools/usage"
         shutil.copytree(USAGE_PACKAGE / "bin", package / "bin")
+        shutil.copy(USAGE_PACKAGE / "agents-md-rules.tsv", package)
         shutil.copytree(
             USAGE_PACKAGE / "usage_log",
             package / "usage_log",

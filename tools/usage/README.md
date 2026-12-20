@@ -1,8 +1,8 @@
 # usage
 
-`usage-log` counts skill uses and agent sessions on this machine, as private evidence for the monthly review in
-`docs/adr/ADR-001-keep-skills-and-rules-relevant.md`. Agent hooks pipe their raw payload to it on stdin. It appends one
-line per event to a local log and never leaves the machine.
+`usage-log` counts skill uses, agent sessions, and global `AGENTS.md` rule checks on this machine, as private evidence
+for the monthly review in `docs/adr/ADR-001-keep-skills-and-rules-relevant.md`. Agent hooks pipe their raw payload to it
+on stdin. It appends one line per event to a local log and never leaves the machine.
 
 ## Ownership
 
@@ -14,6 +14,7 @@ Owned by `tools/usage`:
 | `opencode/plugins/usage-log.js` | `~/.config/opencode/plugins/usage-log.js` |
 | `antigravity-plugin/` | Copied to `~/.gemini/config/plugins/agents-dotfiles-usage/` by `agy plugin install` |
 | `setup-usage.sh` | Repository only |
+| `agents-md-rules.tsv` | Repository only |
 
 `make setup-usage` sets up a machine in one step. It runs `setup-usage.sh`, which installs the Antigravity plugin with
 `agy plugin install <absolute path>` when `agy` is on `PATH` and prints a skip line otherwise, then links
@@ -54,11 +55,11 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | -- | -- |
 | date | `YYYY-MM-DD`, local time |
 | machine | The UUID from `machine-id` |
-| agent | `claude`, `codex`, `agy`, or `opencode` |
+| agent | `claude`, `codex`, `agy`, or `opencode`; empty for `rule-check` |
 | session | 16 hex characters, never the agent's session id; empty for `rule-check` |
-| kind | `session` or `skill` |
-| name | The skill name; empty for `session` |
-| invoked_by | `user`, `model`, or `subagent`; empty for `session` |
+| kind | `session`, `skill`, or `rule-check` |
+| name | The skill name or rule ID; empty for `session` |
+| invoked_by | `user`, `model`, or `subagent`; empty for `session` and `rule-check` |
 
 ## Behavior
 
@@ -144,6 +145,19 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 - `AGENTS_DOTFILES_USAGE_OFF` set to any non-empty value turns logging off.
 - Any error exits 0 with no output (`{}` for Antigravity) and no log line. A broken logger shows up as missing `session`
   lines, not as a blocked session.
+
+## Rule table
+
+`agents-md-rules.tsv` gives each bullet of the global `shared/agents-md/AGENTS.md` a stable ID. Its columns are `id`,
+`quote`, `enforcer`, and `reports-firing`. `quote` is a verbatim piece of the bullet; `tests/rules_table_test.py` fails,
+naming the row or the bullet, when a quote no longer matches exactly one bullet or a bullet has no row. A bullet is a
+line starting with `- ` or `1. ` outside fenced code, joined with its indented continuation lines. `enforcer` names the
+check that enforces the rule, or `prose-only`. `reports-firing` is `yes` once that check calls the logger; no check does
+yet. The table lives here rather than in `shared/agents-md/`, which is stowed into every agent's config.
+
+A check reports that it fired with `usage-log rule-check <rule-id>`. It logs one `rule-check` line with empty agent and
+session, because a check is not an agent session. An ID not in the table, a missing ID, or extra arguments log nothing.
+It prints nothing and exits 0.
 
 ## Per-machine check
 
