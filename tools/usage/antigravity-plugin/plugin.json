@@ -1,0 +1,5 @@
+{
+  "name": "agents-dotfiles-usage",
+  "version": "1.0.0",
+  "description": "Counts skill loads and sessions on this machine through usage-log"
+}

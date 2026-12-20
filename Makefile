@@ -33,6 +33,7 @@ TOOL_PAIRS = $(foreach t,$(TOOLS),$(if $(TOOL_TARGETS_$(t)),,$(error no TOOL_TAR
 	link-tools unlink-tools relink-tools \
 	link-all unlink-all relink-all \
 	setup-rtk teardown-rtk \
+	setup-usage \
 	install-dependencies \
 	setup-dev \
 	setup-git-for-agy \
@@ -85,6 +86,9 @@ unlink-tools: ##@tools Unlink every tool package and restore backups
 
 relink-tools: ##@tools Relink every tool package (update after changes)
 	@$(foreach p,$(TOOL_PAIRS), $(STOW_PACKAGE) relink $(TOOLS_DIR)/$(p) $(TARGET_$(subst /,_,$(p))) && ) true
+
+setup-usage: ##@tools Install the Antigravity usage plugin when agy is on PATH
+	$(TOOLS_DIR)/usage/setup-usage.sh
 
 setup-rtk: ##@rtk Install rtk integrations
 	$(TOOLS_DIR)/rtk/setup-rtk.sh

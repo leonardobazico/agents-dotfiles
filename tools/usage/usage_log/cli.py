@@ -17,12 +17,14 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 def main(
     arguments: list[str],
     stdin: TextIO = sys.stdin,
+    stdout: TextIO = sys.stdout,
     environ: Mapping[str, str] = os.environ,
 ) -> int:
-    if environ.get(USAGE_OFF_VARIABLE):
-        return 0
-    with suppress(Exception):
-        log_hook_payload(arguments[0], stdin.read(), environ)
+    agent = arguments[0] if arguments else ""
+    if not environ.get(USAGE_OFF_VARIABLE):
+        with suppress(Exception):
+            log_hook_payload(agent, stdin.read(), environ)
+    stdout.write(agents.hooks_for(agent).reply)
     return 0
 
 
@@ -30,24 +32,38 @@ def log_hook_payload(agent: str, raw_payload: str, environ: Mapping[str, str]) -
     payload = json.loads(raw_payload)
     catalog = SkillCatalog.from_home(Path(environ["HOME"]), REPO_ROOT)
     state = store.state_dir(environ)
-    observed = agents.events_for(agent, payload, catalog)
-    occurrences = deduplicated(agent, payload, observed, state)
+    hooks = agents.hooks_for(agent)
+    if repeats_last_prompt(hooks, payload, state):
+        return
+    observed = hooks.events(payload, catalog)
+    occurrences = deduplicated(hooks, payload, observed, state)
     if not occurrences:
         return
     machine = store.machine_id(state)
-    session = store.session_token(state, agent, payload.get("session_id", ""))
+    session = store.session_token(state, agent, hooks.session_id(payload))
     today = date.today().isoformat()
     for kind, name, invoked_by in occurrences:
         event = store.Event(today, machine, agent, session, kind, name, invoked_by)
         store.append(state, event)
 
 
+def repeats_last_prompt(hooks: agents.AgentHooks, payload: dict, state: Path) -> bool:
+    if hooks.continuation_prompt is None or not hooks.is_prompt(payload):
+        return False
+    session_key = store.session_key(hooks.session_id(payload))
+    last_prompts = store.LastPrompts(state)
+    return not last_prompts.replace(session_key, hooks.continuation_prompt(payload))
+
+
 def deduplicated(
-    agent: str, payload: dict, occurrences: list[agents.Occurrence], state: Path
+    hooks: agents.AgentHooks,
+    payload: dict,
+    occurrences: list[agents.Occurrence],
+    state: Path,
 ) -> list[agents.Occurrence]:
     pending = store.Pending(state)
-    session_key = store.session_key(payload.get("session_id", ""))
-    if agents.is_prompt(agent, payload):
+    session_key = store.session_key(hooks.session_id(payload))
+    if hooks.is_prompt(payload):
         pending.remember(session_key, [name for _, name, _ in occurrences])
         return occurrences
     return [

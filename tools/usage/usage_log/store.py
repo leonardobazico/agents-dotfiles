@@ -17,7 +17,8 @@ LOG_FILE = "usage.tsv"
 MACHINE_ID_FILE = "machine-id"
 SESSION_TOKENS_FILE = "session-tokens.json"
 PENDING_PROMPT_FILE = "pending-prompt.json"
-PENDING_SESSION_LIMIT = 32
+LAST_PROMPT_FILE = "last-prompt.json"
+RECENT_SESSION_LIMIT = 32
 PRIVATE_DIRECTORY_MODE = 0o700
 PRIVATE_FILE_MODE = 0o600
 
@@ -70,15 +71,14 @@ class Pending:
     state: Path
 
     def remember(self, session_key: str, names: list[str]) -> None:
-        with self.editing() as pending:
+        with editing_json(self.state / PENDING_PROMPT_FILE) as pending:
             pending.pop(session_key, None)
             if names:
                 pending[session_key] = names
-            for stale in list(pending)[:-PENDING_SESSION_LIMIT]:
-                del pending[stale]
+            keep_recent_sessions(pending)
 
     def consume(self, session_key: str, name: str) -> bool:
-        with self.editing() as pending:
+        with editing_json(self.state / PENDING_PROMPT_FILE) as pending:
             names = pending.get(session_key, [])
             if name not in names:
                 return False
@@ -87,15 +87,35 @@ class Pending:
                 del pending[session_key]
             return True
 
-    @contextmanager
-    def editing(self) -> Iterator[dict[str, list[str]]]:
-        path = self.state / PENDING_PROMPT_FILE
-        with exclusive_lock(self.state):
-            pending = json.loads(path.read_text()) if path.exists() else {}
-            unchanged = copy.deepcopy(pending)
-            yield pending
-            if pending != unchanged:
-                replace_private_file(path, json.dumps(pending, indent=2) + "\n")
+
+@dataclass(frozen=True)
+class LastPrompts:
+    state: Path
+
+    def replace(self, session_key: str, prompt: str) -> bool:
+        digest = hashlib.sha256(f"{session_key}:{prompt}".encode()).hexdigest()
+        with editing_json(self.state / LAST_PROMPT_FILE) as last_prompts:
+            if last_prompts.get(session_key) == digest:
+                return False
+            last_prompts.pop(session_key, None)
+            last_prompts[session_key] = digest
+            keep_recent_sessions(last_prompts)
+            return True
+
+
+def keep_recent_sessions(by_session: dict) -> None:
+    for stale in list(by_session)[:-RECENT_SESSION_LIMIT]:
+        del by_session[stale]
+
+
+@contextmanager
+def editing_json(path: Path) -> Iterator[dict]:
+    with exclusive_lock(path.parent):
+        content = json.loads(path.read_text()) if path.exists() else {}
+        unchanged = copy.deepcopy(content)
+        yield content
+        if content != unchanged:
+            replace_private_file(path, json.dumps(content, indent=2) + "\n")
 
 
 def append(state: Path, event: Event) -> None:

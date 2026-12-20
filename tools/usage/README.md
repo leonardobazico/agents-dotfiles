@@ -11,8 +11,14 @@ Owned by `tools/usage`:
 | File | Stowed to |
 | -- | -- |
 | `bin/usage-log` | `~/.local/bin/usage-log` |
+| `antigravity-plugin/` | Copied to `~/.gemini/config/plugins/agents-dotfiles-usage/` by `agy plugin install` |
+| `setup-usage.sh` | Repository only |
 
-`make link-tools TOOLS=usage` links it; `make link-tools` links every tool package.
+`make link-tools TOOLS=usage` links `bin/usage-log`; `make link-tools` links every tool package. `make setup-usage` runs
+`setup-usage.sh`, which installs the Antigravity plugin with `agy plugin install <absolute path>` when `agy` is on
+`PATH` and prints a skip line otherwise. `agy plugin install` copies the folder, so rerun `make setup-usage` after
+changing it. It stays out of `link-all`, like the other setup targets. The plugin is a native Antigravity plugin with
+`hooks.json` at its root, which leaves `~/.gemini/config/hooks.json` free for other tools.
 
 Named here, owned elsewhere:
 
@@ -24,7 +30,7 @@ Named here, owned elsewhere:
   the hooks before it in place.
 - `AGENTS_DOTFILES_USAGE_OFF=1` in the child environment of `scripts/run_claude_evals.py` and
   `scripts/codex_evals/codex_agent.py`, so eval sessions are not counted.
-- `TOOLS`, `TOOL_TARGETS_usage`, and `TARGET_usage_bin` in the `Makefile`.
+- `TOOLS`, `TOOL_TARGETS_usage`, `TARGET_usage_bin`, and the `setup-usage` target in the `Makefile`.
 
 ## State
 
@@ -37,6 +43,7 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | `usage.tsv` | The event log |
 | `session-tokens.json` | SHA-256 of `<agent>:<session id>` mapped to a random token and its last-seen date |
 | `pending-prompt.json` | SHA-256 of the session id mapped to the skill names its latest prompt named, for the 32 most recent sessions |
+| `last-prompt.json` | Antigravity only: SHA-256 of the session id mapped to a SHA-256 of its latest prompt, for the 32 most recent sessions |
 
 `usage.tsv` has seven tab-separated fields and nothing else:
 
@@ -44,7 +51,7 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | -- | -- |
 | date | `YYYY-MM-DD`, local time |
 | machine | The UUID from `machine-id` |
-| agent | `claude` or `codex` |
+| agent | `claude`, `codex`, or `agy` |
 | session | 16 hex characters, never the agent's session id; empty for `rule-check` |
 | kind | `session` or `skill` |
 | name | The skill name; empty for `session` |
@@ -53,9 +60,10 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 ## Behavior
 
 - A skill name is logged only when it is on the allowlist built from what is installed: `pstack:<folder>` and
-  `superpowers:<folder>` from `~/.claude/plugins/cache/*/<plugin>/*/skills/` and
-  `~/.codex/plugins/cache/*/<plugin>/*/skills/`, and bare folder names from this repo's `shared/skills/` (except
-  `templates`). The repo is found from the real path of `bin/usage-log`. Anything else is dropped.
+  `superpowers:<folder>` from `~/.claude/plugins/cache/*/<plugin>/*/skills/`,
+  `~/.codex/plugins/cache/*/<plugin>/*/skills/`, and `~/.gemini/config/plugins/<plugin>/skills/`, and bare folder names
+  from this repo's `shared/skills/` (except `templates`). The repo is found from the real path of `bin/usage-log`.
+  Anything else is dropped.
 - Claude Code: `SessionStart` logs one `session` line. Its matcher leaves out `resume`, which keeps the original session
   id (`claude --help`, `--fork-session`), and `compact`, which continues the session. A `Skill` tool call logs `model`,
   or `subagent` when the payload carries `agent_id`. A `Read` of a `SKILL.md` counts the same way, but only when the
@@ -75,6 +83,23 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 - Codex: `UserPromptSubmit` logs `user` for each allowlisted `$<plugin>:<skill>` or bare `$<skill>`, because a `$`
   mention injects the skill into the turn without a tool event. Bare `/<skill>` is a Codex slash command, not a skill,
   and is not matched.
+- Antigravity: payloads are camelCase. A subagent runs as its own conversation whose `conversationId` differs from the
+  `rootConversationId` it shares with its parent, so the session id is `rootConversationId` and anything from a
+  conversation that is not its own root comes from a subagent. `SessionStart` logs one `session` line for a root
+  conversation only, because a subagent fires `SessionStart` too. A `PostToolUse` of `read_file` whose
+  `toolCall.args.Path` resolves into a skills folder above logs `model`, or `subagent` inside a subagent; the stowed
+  `~/.gemini/config/skills/<skill>` links resolve into this repo's `shared/skills/`.
+- Antigravity: slash expansion loads a skill without a `read_file`, so `PreInvocation` with `invocationNum` 0 in a root
+  conversation logs `user` for each allowlisted `/<skill>`, `/<plugin>:<skill>`, or `$<plugin>:<skill>` standing as its
+  own token in `lastUserInput`. A bare `/<skill>` resolves to this repo's skill of that name, else to the one `pstack`
+  or `superpowers` skill of that folder name; a name both plugins carry is dropped. Later invocations of the turn are
+  skipped. When a subagent's message wakes the parent, Antigravity starts a new turn at `invocationNum` 0 with the same
+  `lastUserInput`, so a prompt equal to the session's previous one is not counted again; a user who sends the same
+  prompt twice in a row is counted once.
+- Antigravity: every hook prints `{}` and exits 0, whatever happens, because Antigravity parses hook stdout as JSON. The
+  plugin's commands guard a missing `~/.local/bin/usage-log` the same way. They run synchronously on every model call
+  and every `read_file`; each costs about 50 ms (about 60 ms with macOS's `/usr/bin/python3`, which the desktop app
+  finds first because its `PATH` lacks Homebrew), mostly Python start-up.
 - One load seen by two hooks counts once: the prompt's names are kept per session, and the first `Skill`, `Read`, or
   shell load of one of them by the main agent is not logged again. A new prompt replaces the session's names. Later
   loads, other skills, and subagent loads count separately.
@@ -84,12 +109,15 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 - `tests/fixtures/codex/` holds payloads captured from `codex exec` 0.178.0 on 2026-12-20, with hooks passed inline as
   `-c hooks.<Event>=[...]` and `--dangerously-bypass-hook-trust`, so no live config changed. Private values are
   replaced, the prompt is shortened, and the shell output is cut to the frontmatter.
+- `tests/fixtures/agy/` holds payloads captured from `agy -p` 1.5.32 on 2026-12-20 through a capture plugin in a scratch
+  workspace's `.agents/plugins/`, so no live config changed. Private values and ids are replaced and the tool results
+  are cut. The woken-turn fixture's `lastUserInput` is shortened.
 - Every Claude Code usage hook runs with `async: true`: they add no context, so a session never waits on them. The
   prompt hook finishes long before the model's first tool call, so deduplication does not depend on the order. Codex
   usage hooks run synchronously, before the turn goes on; each call costs about 50 ms, mostly Python start-up.
 - `AGENTS_DOTFILES_USAGE_OFF` set to any non-empty value turns logging off.
-- Any error exits 0 with no output and no log line. A broken logger shows up as missing `session` lines, not as a
-  blocked session.
+- Any error exits 0 with no output (`{}` for Antigravity) and no log line. A broken logger shows up as missing `session`
+  lines, not as a blocked session.
 
 ## Per-machine check
 
@@ -117,3 +145,16 @@ Codex:
 6. Ask for a task where one skill loads another. Expect one `skill` line per skill loaded.
 7. Resume the session with `codex resume`. Expect no new `session` line.
 8. Confirm no line holds a path, prompt text, or the session id.
+
+Antigravity, after `make setup-usage`:
+
+1. Run `agy plugin list`. Expect `agents-dotfiles-usage` enabled with one hook.
+2. Start a new session. Expect one `session` line.
+3. Ask for a task the model answers by reading a skill. Expect one `skill` line with `model`.
+4. Type `/<skill> <task>` for a `pstack` skill. Expect one `skill` line with `user`, and none if the model then reads
+   that `SKILL.md`.
+5. Ask for a subagent that reads a skill. Expect one `skill` line with `subagent` and no second `session` or `user`
+   line.
+6. Repeat step 2 from the desktop app, whose `PATH` lacks Homebrew.
+7. Resume a conversation. Record whether a `session` line appears; the hooks were not checked on resume.
+8. Confirm no line holds a path, prompt text, or the conversation id.

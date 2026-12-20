@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from usage_log.catalog import SkillCatalog, prompt_skills
 
@@ -14,34 +15,47 @@ SKILL_MD_WORD = re.compile(rf"{SHELL_WORD}*SKILL\.md(?!{SHELL_WORD})")
 SIMPLE_COMMAND_SEPARATOR = re.compile(r"[|&;\n]+")
 FILE_PRINTERS = frozenset({"cat", "sed", "head", "tail", "nl", "less", "bat", "awk"})
 RTK_FILE_PRINTER = "read"
+AGY_EMPTY_REPLY = "{}\n"
 
 
-def events_for(agent: str, payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
-    parse = PAYLOAD_PARSERS.get(agent)
-    if parse is None:
-        return []
-    return parse(payload, catalog)
+@dataclass(frozen=True)
+class AgentHooks:
+    events: Parser
+    is_prompt: Callable[[dict], bool]
+    session_id: Callable[[dict], str]
+    reply: str = ""
+    continuation_prompt: Callable[[dict], str] | None = None
 
 
-def is_prompt(agent: str, payload: dict) -> bool:
-    return agent in PAYLOAD_PARSERS and (
-        payload.get("hook_event_name") == PROMPT_HOOK_EVENT
-    )
+def no_events(_payload: dict, _catalog: SkillCatalog) -> list[Occurrence]:
+    return []
 
 
-def hook_events(bare_sigil: str, tool_events: Parser) -> Parser:
+NO_HOOKS = AgentHooks(no_events, is_prompt=lambda _: False, session_id=lambda _: "")
+
+
+def hooks_for(agent: str) -> AgentHooks:
+    return AGENT_HOOKS.get(agent, NO_HOOKS)
+
+
+def snake_case_hooks(bare_sigil: str, tool_events: Parser) -> AgentHooks:
     def events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
         hook_event = payload.get("hook_event_name")
         if hook_event == "SessionStart":
             return [("session", "", "")]
         if hook_event == PROMPT_HOOK_EVENT:
-            names = prompt_skills(payload.get("prompt", ""), catalog, bare_sigil)
+            prompt = payload.get("prompt", "")
+            names = prompt_skills(prompt, catalog.resolve, bare_sigil)
             return [("skill", name, "user") for name in names]
         if hook_event == "PostToolUse":
             return tool_events(payload, catalog)
         return []
 
-    return events
+    return AgentHooks(
+        events=events,
+        is_prompt=lambda payload: payload.get("hook_event_name") == PROMPT_HOOK_EVENT,
+        session_id=lambda payload: payload.get("session_id", ""),
+    )
 
 
 def claude_tool_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
@@ -90,7 +104,54 @@ def expand_home(word: str) -> str:
     return os.path.expandvars(os.path.expanduser(word))
 
 
-PAYLOAD_PARSERS: dict[str, Parser] = {
-    "claude": hook_events("/", claude_tool_events),
-    "codex": hook_events("$", codex_tool_events),
+def agy_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
+    hook_event = payload.get("hookEventName")
+    if hook_event == "PostToolUse":
+        return agy_tool_events(payload, catalog)
+    if hook_event == "SessionStart" and is_agy_top_level(payload):
+        return [("session", "", "")]
+    if is_agy_prompt(payload):
+        prompt = payload.get("lastUserInput", "")
+        names = prompt_skills(prompt, catalog.resolve_bare, "/")
+        return [("skill", name, "user") for name in names]
+    return []
+
+
+def agy_tool_events(payload: dict, catalog: SkillCatalog) -> list[Occurrence]:
+    tool_call = payload.get("toolCall", {})
+    if tool_call.get("name") != "read_file":
+        return []
+    name = catalog.resolve_path(tool_call.get("args", {}).get("Path", ""))
+    if name is None:
+        return []
+    invoked_by = "model" if is_agy_top_level(payload) else "subagent"
+    return [("skill", name, invoked_by)]
+
+
+def is_agy_prompt(payload: dict) -> bool:
+    return (
+        payload.get("hookEventName") == "PreInvocation"
+        and payload.get("invocationNum", 0) == 0
+        and is_agy_top_level(payload)
+    )
+
+
+def agy_session_id(payload: dict) -> str:
+    return payload.get("rootConversationId") or payload.get("conversationId", "")
+
+
+def is_agy_top_level(payload: dict) -> bool:
+    return payload.get("conversationId") == agy_session_id(payload)
+
+
+AGENT_HOOKS: dict[str, AgentHooks] = {
+    "claude": snake_case_hooks("/", claude_tool_events),
+    "codex": snake_case_hooks("$", codex_tool_events),
+    "agy": AgentHooks(
+        agy_events,
+        is_agy_prompt,
+        agy_session_id,
+        reply=AGY_EMPTY_REPLY,
+        continuation_prompt=lambda payload: payload.get("lastUserInput", ""),
+    ),
 }

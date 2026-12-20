@@ -1,0 +1,15 @@
+{
+  "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/0a1b2c3d-5555-4a5b-8c6d-7e8f90a1b2c3",
+  "conversationId": "0a1b2c3d-5555-4a5b-8c6d-7e8f90a1b2c3",
+  "cwd": "/home/user/project",
+  "hookEventName": "PreInvocation",
+  "initialNumSteps": 5,
+  "invocationNum": 0,
+  "lastUserInput": "/count-tokens Do not count any tokens. Instead: start a subagent that reads a skill.",
+  "modelName": "gemini-4-neon-high",
+  "rootConversationId": "0a1b2c3d-5555-4a5b-8c6d-7e8f90a1b2c3",
+  "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/0a1b2c3d-5555-4a5b-8c6d-7e8f90a1b2c3/.system_generated/logs/transcript_full.jsonl",
+  "workspacePaths": [
+    "/home/user/project"
+  ]
+}

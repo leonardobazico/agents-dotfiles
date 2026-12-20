@@ -21,6 +21,9 @@ PLUGIN_SKILLS = {
     ),
     ".codex/plugins/cache/agents-dotfiles-adapted/pstack/0.15.51": ("correct",),
     ".codex/plugins/cache/openai-curated-remote/superpowers/7.1.0": ("brainstorming",),
+    ".gemini/config/plugins/pstack": ("correct",),
+    ".gemini/config/plugins/superpowers": ("brainstorming",),
+    ".gemini/config/plugins/other-plugin": ("hidden",),
 }
 REPO_SKILL = "fake-repo-skill"
 
@@ -100,6 +103,9 @@ class UsageHomeTestCase(unittest.TestCase):
 
     def run_codex(self, payload, **extra_env: str):
         return self.run_agent("codex", payload, **extra_env)
+
+    def run_agy(self, payload, **extra_env: str):
+        return self.run_agent("agy", payload, **extra_env)
 
     def log_lines(self) -> list[str]:
         log = self.state_home / "agents-dotfiles/usage.tsv"

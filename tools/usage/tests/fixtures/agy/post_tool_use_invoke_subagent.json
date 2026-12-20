@@ -1,0 +1,25 @@
+{
+  "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/0a1b2c3d-4444-4a5b-8c6d-7e8f90a1b2c3",
+  "conversationId": "0a1b2c3d-4444-4a5b-8c6d-7e8f90a1b2c3",
+  "cwd": "/home/user/project",
+  "error": "",
+  "hookEventName": "PostToolUse",
+  "lastUserInput": "Start a subagent and have that subagent use its file reading tool to read /home/user/.gemini/config/plugins/superpowers/skills/brainstorming/SKILL.md and report the name field. Do not read it yourself. Reply with only the name.",
+  "modelName": "gemini-4-neon-high",
+  "result": "Created the following subagent:\n{\n  \"conversationId\":  \"0a1b2c3d-3333-4a5b-8c6d-7e8f90a1b2c3\",\n  \"logAbsoluteUri\":  \"file:///home/user/.gemini/antigravity-cli/brain/0a1b2c3d-3333-4a5b-8c6d-7e8f90a1b2c",
+  "rootConversationId": "0a1b2c3d-4444-4a5b-8c6d-7e8f90a1b2c3",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": {
+      "Prompt": "Use your file reading tool (`read_file`) to read `/home/user/.gemini/config/plugins/superpowers/skills/brainstorming/SKI",
+      "Role": "Skill File Reader",
+      "TypeName": "self"
+    },
+    "id": "call_11111111111111111111",
+    "name": "invoke_subagent"
+  },
+  "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/0a1b2c3d-4444-4a5b-8c6d-7e8f90a1b2c3/.system_generated/logs/transcript_full.jsonl",
+  "workspacePaths": [
+    "/home/user/project"
+  ]
+}

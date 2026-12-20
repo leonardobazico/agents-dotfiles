@@ -1,0 +1,27 @@
+{
+  "usage": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || { echo '{}'; exit 0; }; \"$HOME/.local/bin/usage-log\" agy"
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || { echo '{}'; exit 0; }; \"$HOME/.local/bin/usage-log\" agy"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || { echo '{}'; exit 0; }; \"$HOME/.local/bin/usage-log\" agy"
+          }
+        ]
+      }
+    ]
+  }
+}

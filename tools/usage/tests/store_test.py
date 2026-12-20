@@ -112,7 +112,7 @@ class StoreTests(unittest.TestCase):
     def test_pending_keeps_only_the_most_recent_sessions(self):
         pending = store.Pending(self.state)
         sessions = [
-            f"session-{index}" for index in range(store.PENDING_SESSION_LIMIT + 1)
+            f"session-{index}" for index in range(store.RECENT_SESSION_LIMIT + 1)
         ]
         for session in sessions:
             pending.remember(session, ["pstack:correct"])
