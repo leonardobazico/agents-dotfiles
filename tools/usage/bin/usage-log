@@ -3,10 +3,18 @@ import importlib
 import sys
 from pathlib import Path
 
+# Hook modes must never block a session, even when usage_log cannot be imported,
+# so their replies live here rather than in usage_log.agents.
+HOOK_REPLIES = {"claude": "", "codex": "", "agy": "{}\n", "opencode": ""}
+
+mode = sys.argv[1] if len(sys.argv) > 1 else ""
 try:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     cli = importlib.import_module("usage_log.cli")
 except Exception:
+    if mode not in HOOK_REPLIES:
+        raise
+    sys.stdout.write(HOOK_REPLIES[mode])
     raise SystemExit(0) from None
 
 raise SystemExit(cli.main(sys.argv[1:]))

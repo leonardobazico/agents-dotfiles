@@ -143,8 +143,10 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
   prompt hook finishes long before the model's first tool call, so deduplication does not depend on the order. Codex
   usage hooks run synchronously, before the turn goes on; each call costs about 50 ms, mostly Python start-up.
 - `AGENTS_DOTFILES_USAGE_OFF` set to any non-empty value turns logging off.
-- Any error exits 0 with no output (`{}` for Antigravity) and no log line. A broken logger shows up as missing `session`
-  lines, not as a blocked session.
+- In a hook mode (`claude`, `codex`, `agy`, `opencode`), any error exits 0 with no output (`{}` for Antigravity) and no
+  log line, even when `usage_log` cannot be imported. A broken logger shows up as missing `session` lines, not as a
+  blocked session. `rule-check` is run by a check, so an import failure prints its traceback and exits non-zero;
+  `tests/broken_install_test.py` holds `bin/usage-log`'s hook replies to `usage_log.agents`.
 
 ## Rule table
 
