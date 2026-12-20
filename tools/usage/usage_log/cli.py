@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import TextIO
 
-from usage_log import agents, rules, store, summary
+from usage_log import agents, review, rules, store, summary
 from usage_log.beads import BeadsCli
 from usage_log.catalog import SkillCatalog
 
@@ -15,6 +15,7 @@ USAGE_OFF_VARIABLE = "AGENTS_DOTFILES_USAGE_OFF"
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RULE_CHECK = "rule-check"
 SUMMARY = "summary"
+REVIEW_NEXT = "review-next"
 
 
 def main(
@@ -28,6 +29,8 @@ def main(
         terminal = summary.Terminal(stdin, stdout)
         beads = BeadsCli.create(REPO_ROOT)
         return summary.run(store.state_dir(environ), date.today(), beads, terminal)
+    if command == REVIEW_NEXT:
+        return review.run(date.today(), BeadsCli.create(REPO_ROOT), stdout)
     if command == RULE_CHECK:
         log_failing_open(environ, lambda: log_rule_check(arguments[1:], environ))
         return 0

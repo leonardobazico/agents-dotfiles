@@ -33,8 +33,8 @@ Named here, owned elsewhere:
   the hooks before it in place.
 - `AGENTS_DOTFILES_USAGE_OFF=1` in the child environment of `scripts/run_claude_evals.py` and
   `scripts/codex_evals/codex_agent.py`, so eval sessions are not counted.
-- `TOOLS`, `TOOL_TARGETS_usage`, `TARGET_usage_bin`, `TARGET_usage_opencode`, and the `setup-usage` and `usage-summary`
-  targets in the `Makefile`.
+- `TOOLS`, `TOOL_TARGETS_usage`, `TARGET_usage_bin`, `TARGET_usage_opencode`, and the `setup-usage`, `usage-summary`,
+  and `usage-review-next` targets in the `Makefile`.
 
 ## State
 
@@ -189,6 +189,18 @@ drops `session-tokens.json` entries last seen in the window, writes `last-summar
 is trimmed before the push, so a failed push is retried with `make beads-push` alone; a rerun of `make usage-summary`
 starts after the recorded window instead of recording it twice. `usage-log` appends and trims under one lock on the
 state directory, so a hook that fires during the trim is not lost.
+
+## Review
+
+`make usage-review-next` runs `usage-log review-next`. It creates a beads `task` labeled `usage-review`, titled
+`Monthly skill and rule review <YYYY-MM>` for the month it falls due, with the review steps as its description, and
+defers it with `bd defer --until` to one calendar month after today (the last day of a shorter month: 2026-01-31 ->
+2026-02-28). Then it closes every review that was still open before it ran. Creating first means a failed `bd create`
+leaves the current review open, and a rerun ends with the same single open review. It writes only to the local store;
+the next `make usage-summary` or `make beads-push` syncs it.
+
+Run it once after machine a passes its per-machine check to create the first review, and at the end of each review to
+chain the next.
 
 ## Per-machine check
 

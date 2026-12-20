@@ -26,11 +26,13 @@ class BrokenInstallTests(UsageHomeTestCase):
                 self.assertEqual(result.stdout, hooks.reply)
                 self.assertEqual(result.stderr, "")
 
-    def test_rule_check_surfaces_the_import_error(self):
-        result = self.run_command([str(self.usage_log), "rule-check", "tone-1"], "")
+    def test_human_modes_surface_the_import_error(self):
+        for mode in (["summary"], ["rule-check", "tone-1"], ["review-next"]):
+            with self.subTest(mode=mode[0]):
+                result = self.run_command([str(self.usage_log), *mode], "")
 
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(IMPORT_ERROR, result.stderr)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(IMPORT_ERROR, result.stderr)
 
 
 if __name__ == "__main__":

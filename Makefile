@@ -39,7 +39,7 @@ TOOL_PAIRS = $(foreach t,$(TOOLS),$(if $(TOOL_TARGETS_$(t)),,$(error no TOOL_TAR
 	link-all unlink-all relink-all \
 	setup-rtk teardown-rtk \
 	setup-beads teardown-beads beads-push \
-	setup-usage usage-summary \
+	setup-usage usage-summary usage-review-next \
 	install-dependencies \
 	setup-dev \
 	setup-git-for-agy \
@@ -100,6 +100,9 @@ setup-usage: ##@tools Link usage-log and its OpenCode plugin, and install the An
 
 usage-summary: ##@tools Summarize this machine's usage log into beads after confirmation
 	$(TOOLS_DIR)/usage/bin/usage-log summary
+
+usage-review-next: ##@tools Close the open usage review and create the next, deferred a month
+	$(TOOLS_DIR)/usage/bin/usage-log review-next
 
 setup-rtk: ##@rtk Install rtk integrations
 	$(TOOLS_DIR)/rtk/setup-rtk.sh
