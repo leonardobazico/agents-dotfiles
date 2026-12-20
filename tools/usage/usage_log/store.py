@@ -1,3 +1,4 @@
+import copy
 import fcntl
 import hashlib
 import json
@@ -15,6 +16,8 @@ STATE_SUBDIRECTORY = "agents-dotfiles"
 LOG_FILE = "usage.tsv"
 MACHINE_ID_FILE = "machine-id"
 SESSION_TOKENS_FILE = "session-tokens.json"
+PENDING_PROMPT_FILE = "pending-prompt.json"
+PENDING_SESSION_LIMIT = 32
 PRIVATE_DIRECTORY_MODE = 0o700
 PRIVATE_FILE_MODE = 0o600
 
@@ -56,6 +59,43 @@ def session_token(state: Path, agent: str, agent_session_id: str) -> str:
         tokens[key] = {"token": token, "last_seen": date.today().isoformat()}
         replace_private_file(tokens_path, json.dumps(tokens, indent=2) + "\n")
     return token
+
+
+def session_key(agent_session_id: str) -> str:
+    return hashlib.sha256(agent_session_id.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Pending:
+    state: Path
+
+    def remember(self, session_key: str, names: list[str]) -> None:
+        with self.editing() as pending:
+            pending.pop(session_key, None)
+            if names:
+                pending[session_key] = names
+            for stale in list(pending)[:-PENDING_SESSION_LIMIT]:
+                del pending[stale]
+
+    def consume(self, session_key: str, name: str) -> bool:
+        with self.editing() as pending:
+            names = pending.get(session_key, [])
+            if name not in names:
+                return False
+            names.remove(name)
+            if not names:
+                del pending[session_key]
+            return True
+
+    @contextmanager
+    def editing(self) -> Iterator[dict[str, list[str]]]:
+        path = self.state / PENDING_PROMPT_FILE
+        with exclusive_lock(self.state):
+            pending = json.loads(path.read_text()) if path.exists() else {}
+            unchanged = copy.deepcopy(pending)
+            yield pending
+            if pending != unchanged:
+                replace_private_file(path, json.dumps(pending, indent=2) + "\n")
 
 
 def append(state: Path, event: Event) -> None:

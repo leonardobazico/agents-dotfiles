@@ -2,27 +2,29 @@ import json
 import unittest
 from datetime import date
 
+from claude_test_support import (
+    FOREIGN_SKILL_READ,
+    MID_SENTENCE_PROMPT,
+    PSTACK_SKILLS,
+    SESSION_START,
+    SKILL_CALL,
+    SKILL_READ,
+    SLASH_PROMPT,
+    SUBAGENT_SKILL_CALL,
+    calling_skill,
+    kind_name_invoked_by,
+    reading,
+)
 from usage_test_support import (
     REPO,
+    REPO_SKILL,
     UsageHomeTestCase,
     committed_usage_hooks,
-    read_fixture,
 )
 
-SESSION_START = read_fixture("claude", "session_start")
-SKILL_CALL = read_fixture("claude", "post_tool_use_skill")
-SUBAGENT_SKILL_CALL = read_fixture("claude", "post_tool_use_skill_subagent")
 HOOK_COMMAND = (
     '[ -x "$HOME/.local/bin/usage-log" ] || exit 0; "$HOME/.local/bin/usage-log" claude'
 )
-
-
-def calling_skill(skill: str) -> dict:
-    return {**SKILL_CALL, "tool_input": {"skill": skill}}
-
-
-def kind_name_invoked_by(line: str) -> list[str]:
-    return line.split("\t")[4:]
 
 
 class ClaudeHookTests(UsageHomeTestCase):
@@ -80,9 +82,54 @@ class ClaudeHookTests(UsageHomeTestCase):
                 self.assert_silent_success(result)
                 self.assertEqual(self.log_lines(), [])
 
+    def test_read_of_pstack_skill_md_logs_model(self):
+        result = self.run_claude(
+            reading(self.home / PSTACK_SKILLS / "correct/SKILL.md")
+        )
+
+        self.assert_silent_success(result)
+        [line] = self.log_lines()
+        self.assertEqual(
+            kind_name_invoked_by(line), ["skill", "pstack:correct", "model"]
+        )
+
+    def test_read_of_repo_skill_through_stowed_link_logs_bare_name(self):
+        stowed = self.home / ".claude/skills"
+        stowed.mkdir(parents=True)
+        (stowed / REPO_SKILL).symlink_to(self.repo / "shared/skills" / REPO_SKILL)
+
+        self.run_claude(reading(stowed / REPO_SKILL / "SKILL.md"))
+
+        [line] = self.log_lines()
+        self.assertEqual(kind_name_invoked_by(line), ["skill", REPO_SKILL, "model"])
+
+    def test_read_of_foreign_skill_md_is_dropped(self):
+        payloads = [
+            FOREIGN_SKILL_READ,
+            reading(f"/work/client/.agents/skills/{REPO_SKILL}/SKILL.md"),
+            reading(self.home / PSTACK_SKILLS / "correct/README.md"),
+            reading(self.repo / "shared/skills/templates/SKILL.md"),
+        ]
+        for payload in payloads:
+            with self.subTest(path=payload["tool_input"]["file_path"]):
+                result = self.run_claude(payload)
+
+                self.assert_silent_success(result)
+                self.assertEqual(self.log_lines(), [])
+
     def test_malformed_payloads_exit_zero_without_output(self):
         skill_as_text = {**SKILL_CALL, "tool_input": "pstack:correct"}
-        payloads = ["", "not json", "{}", "[]", json.dumps(skill_as_text)]
+        prompt_as_list = {**SLASH_PROMPT, "prompt": ["/pstack:correct"]}
+        read_as_text = {**SKILL_READ, "tool_input": "SKILL.md"}
+        payloads = [
+            "",
+            "not json",
+            "{}",
+            "[]",
+            json.dumps(skill_as_text),
+            json.dumps(prompt_as_list),
+            json.dumps(read_as_text),
+        ]
         for payload in payloads:
             with self.subTest(payload=payload):
                 result = self.run_claude(payload)
@@ -108,7 +155,8 @@ class CommittedClaudeHookTests(UsageHomeTestCase):
             self.hooks,
             {
                 "SessionStart": ("startup|clear", HOOK_COMMAND),
-                "PostToolUse": ("Skill", HOOK_COMMAND),
+                "UserPromptSubmit": ("", HOOK_COMMAND),
+                "PostToolUse": ("Skill|Read", HOOK_COMMAND),
             },
         )
 
@@ -118,17 +166,26 @@ class CommittedClaudeHookTests(UsageHomeTestCase):
 
         for event, payload in (
             ("SessionStart", SESSION_START),
+            ("UserPromptSubmit", MID_SENTENCE_PROMPT),
             ("PostToolUse", SKILL_CALL),
+            ("PostToolUse", reading(self.home / PSTACK_SKILLS / "swarm/SKILL.md")),
         ):
             _, command = self.hooks[event]
             result = self.run_command(["/bin/bash", "-c", command], json.dumps(payload))
 
             self.assert_silent_success(result)
-        kinds = [kind_name_invoked_by(line)[0] for line in self.log_lines()]
-        self.assertEqual(kinds, ["session", "skill"])
+        lines = [kind_name_invoked_by(line) for line in self.log_lines()]
+        self.assertEqual(
+            lines,
+            [
+                ["session", "", ""],
+                ["skill", "pstack:swarm", "user"],
+                ["skill", "pstack:correct", "model"],
+            ],
+        )
 
     def test_committed_hooks_exit_zero_without_the_binary(self):
-        for event in ("SessionStart", "PostToolUse"):
+        for event in ("SessionStart", "UserPromptSubmit", "PostToolUse"):
             _, command = self.hooks[event]
             result = self.run_command(["/bin/bash", "-c", command], "{}")
 

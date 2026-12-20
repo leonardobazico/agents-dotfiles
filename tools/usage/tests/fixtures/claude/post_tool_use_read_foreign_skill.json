@@ -1,0 +1,31 @@
+{
+  "session_id": "3f2b8c1e-6a4d-4f7b-9c2e-1d5a7b8e9f01",
+  "transcript_path": "/home/user/.claude/projects/-home-user-project/3f2b8c1e-6a4d-4f7b-9c2e-1d5a7b8e9f01.jsonl",
+  "cwd": "/home/user/project",
+  "prompt_id": "9b1e2c3d-4f5a-4b6c-8d7e-0f1a2b3c4d5e",
+  "permission_mode": "default",
+  "effort": {
+    "level": "medium"
+  },
+  "model": "claude-haiku-5-5",
+  "context_window": {
+    "context_window_size": 1000000
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Read",
+  "tool_input": {
+    "file_path": "/work/client/.agents/skills/secret-thing/SKILL.md"
+  },
+  "tool_response": {
+    "type": "text",
+    "file": {
+      "filePath": "/work/client/.agents/skills/secret-thing/SKILL.md",
+      "content": "---\nname: secret-thing\n---\n",
+      "numLines": 3,
+      "startLine": 1,
+      "totalLines": 3
+    }
+  },
+  "tool_use_id": "toolu_01F4o5R6e7I8g9N0s1K2i3L4",
+  "duration_ms": 9
+}

@@ -16,7 +16,7 @@ Owned by `tools/usage`:
 
 Named here, owned elsewhere:
 
-- `SessionStart` (matcher `startup|clear`) and `PostToolUse` (matcher `Skill`) entries in
+- `SessionStart` (matcher `startup|clear`), `UserPromptSubmit`, and `PostToolUse` (matcher `Skill|Read`) entries in
   `harnesses/claude/settings.json`. Each is guarded so a machine without `~/.local/bin/usage-log` exits 0.
 - `AGENTS_DOTFILES_USAGE_OFF=1` in the child environment of `scripts/run_claude_evals.py` and
   `scripts/codex_evals/codex_agent.py`, so eval sessions are not counted.
@@ -32,6 +32,7 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | `machine-id` | A random UUID, created by `usage-log` on its first logged event |
 | `usage.tsv` | The event log |
 | `session-tokens.json` | SHA-256 of `<agent>:<session id>` mapped to a random token and its last-seen date |
+| `pending-prompt.json` | SHA-256 of the session id mapped to the skill names its latest prompt named, for the 32 most recent sessions |
 
 `usage.tsv` has seven tab-separated fields and nothing else:
 
@@ -43,7 +44,7 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | session | 16 hex characters, never the agent's session id; empty for `rule-check` |
 | kind | `session` or `skill` |
 | name | The skill name; empty for `session` |
-| invoked_by | `model` or `subagent`; empty for `session` |
+| invoked_by | `user`, `model`, or `subagent`; empty for `session` |
 
 ## Behavior
 
@@ -53,11 +54,20 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
   dropped.
 - Claude Code: `SessionStart` logs one `session` line. Its matcher leaves out `resume`, which keeps the original session
   id (`claude --help`, `--fork-session`), and `compact`, which continues the session. A `Skill` tool call logs `model`,
-  or `subagent` when the payload carries `agent_id`.
+  or `subagent` when the payload carries `agent_id`. A `Read` of a `SKILL.md` counts the same way, but only when the
+  file resolves into a `pstack` or `superpowers` skills folder of the plugin cache or into this repo's `shared/skills/`;
+  a `SKILL.md` anywhere else is dropped.
+- Claude Code: `UserPromptSubmit` logs `user` for each allowlisted `/<plugin>:<skill>` or `$<plugin>:<skill>` standing
+  as its own token anywhere in the prompt, because slash expansion loads the skill without a tool event. Bare `/<skill>`
+  is not matched.
+- One load seen by two hooks counts once: the prompt's names are kept per session, and the first `Skill` or `Read` load
+  of one of them by the main agent is not logged again. A new prompt replaces the session's names. Later loads, other
+  skills, and subagent loads count separately.
 - `tests/fixtures/claude/` holds payloads captured from Claude Code on 2026-12-20 with private values replaced. The
   subagent fixture adds `agent_id` and `agent_type` to the captured `PostToolUse` shape, as Claude Code sends inside a
-  subagent.
-- Both Claude Code hooks run with `async: true`: they add no context, so a session never waits on them.
+  subagent. The foreign `SKILL.md` read fixture swaps the captured path for one outside every skills folder.
+- Every Claude Code usage hook runs with `async: true`: they add no context, so a session never waits on them. The
+  prompt hook finishes long before the model's first tool call, so deduplication does not depend on the order.
 - `AGENTS_DOTFILES_USAGE_OFF` set to any non-empty value turns logging off.
 - Any error exits 0 with no output and no log line. A broken logger shows up as missing `session` lines, not as a
   blocked session.
@@ -71,7 +81,8 @@ Claude Code:
 
 1. Start a new session. Expect one `session` line.
 2. Ask for a task the model answers by loading a skill. Expect one `skill` line with `model`.
-3. Ask for a task where one skill loads another. Expect one `skill` line per skill loaded.
-4. Ask for a subagent that loads a skill. Expect one `skill` line with `subagent`.
-5. Run `/compact`. Expect no new `session` line.
-6. Confirm no line holds a path, prompt text, or the session id.
+3. Type `/pstack:<skill> <task>`. Expect one `skill` line with `user`, and none for the load that follows.
+4. Ask for a task where one skill loads another. Expect one `skill` line per skill loaded.
+5. Ask for a subagent that loads a skill. Expect one `skill` line with `subagent`.
+6. Run `/compact`. Expect no new `session` line.
+7. Confirm no line holds a path, prompt text, or the session id.

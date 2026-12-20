@@ -11,8 +11,8 @@ USAGE_PACKAGE = REPO / "tools/usage"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 USAGE_OFF_VARIABLE = "AGENTS_DOTFILES_USAGE_OFF"
 PLUGIN_SKILLS = {
-    "cursor-plugins/pstack/0.15.51": "correct",
-    "claude-plugins-official/superpowers/7.0.2": "brainstorming",
+    "cursor-plugins/pstack/0.15.51": ("correct", "swarm", "poteto-mode"),
+    "claude-plugins-official/superpowers/7.0.2": ("brainstorming",),
 }
 REPO_SKILL = "fake-repo-skill"
 
@@ -51,8 +51,9 @@ class UsageHomeTestCase(unittest.TestCase):
 
     def build_plugin_caches(self):
         cache = self.home / ".claude/plugins/cache"
-        for plugin_dir, skill in PLUGIN_SKILLS.items():
-            make_skill(cache / plugin_dir / "skills", skill)
+        for plugin_dir, skills in PLUGIN_SKILLS.items():
+            for skill in skills:
+                make_skill(cache / plugin_dir / "skills", skill)
 
     def build_fake_repo(self):
         make_skill(self.repo / "shared/skills", REPO_SKILL)

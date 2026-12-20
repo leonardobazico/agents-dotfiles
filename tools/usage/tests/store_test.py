@@ -102,6 +102,25 @@ class StoreTests(unittest.TestCase):
     def test_session_token_is_empty_without_a_session_id(self):
         self.assertEqual(store.session_token(self.state, "claude", ""), "")
 
+    def test_pending_skill_is_consumed_once(self):
+        pending = store.Pending(self.state)
+        pending.remember("session", ["pstack:correct"])
+
+        self.assertTrue(pending.consume("session", "pstack:correct"))
+        self.assertFalse(pending.consume("session", "pstack:correct"))
+
+    def test_pending_keeps_only_the_most_recent_sessions(self):
+        pending = store.Pending(self.state)
+        sessions = [
+            f"session-{index}" for index in range(store.PENDING_SESSION_LIMIT + 1)
+        ]
+        for session in sessions:
+            pending.remember(session, ["pstack:correct"])
+
+        self.assertFalse(pending.consume(sessions[0], "pstack:correct"))
+        self.assertTrue(pending.consume(sessions[1], "pstack:correct"))
+        self.assertTrue(pending.consume(sessions[-1], "pstack:correct"))
+
     def test_state_modes_hold_under_permissive_umask(self):
         previous_umask = os.umask(0o000)
         self.addCleanup(os.umask, previous_umask)
