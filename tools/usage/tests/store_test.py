@@ -121,6 +121,27 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(pending.consume(sessions[1], "pstack:correct"))
         self.assertTrue(pending.consume(sessions[-1], "pstack:correct"))
 
+    def test_corrupt_session_tokens_file_is_treated_as_empty(self):
+        self.state.mkdir(parents=True)
+        tokens_path = self.state / "session-tokens.json"
+        tokens_path.write_text('{"truncated": ')
+
+        token = store.session_token(self.state, "claude", "some-session")
+
+        self.assertRegex(token, r"^[0-9a-f]{16}$")
+        self.assertEqual(
+            store.session_token(self.state, "claude", "some-session"), token
+        )
+
+    def test_corrupt_pending_prompt_file_is_treated_as_empty(self):
+        self.state.mkdir(parents=True)
+        (self.state / "pending-prompt.json").write_bytes(b"\xff\xfe not json")
+        pending = store.Pending(self.state)
+
+        self.assertFalse(pending.consume("session", "pstack:correct"))
+        pending.remember("session", ["pstack:correct"])
+        self.assertTrue(pending.consume("session", "pstack:correct"))
+
     def test_state_modes_hold_under_permissive_umask(self):
         previous_umask = os.umask(0o000)
         self.addCleanup(os.umask, previous_umask)

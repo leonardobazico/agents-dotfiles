@@ -53,12 +53,9 @@ def session_token(state: Path, agent: str, agent_session_id: str) -> str:
     if not agent_session_id:
         return ""
     key = hashlib.sha256(f"{agent}:{agent_session_id}".encode()).hexdigest()
-    tokens_path = state / SESSION_TOKENS_FILE
-    with exclusive_lock(state):
-        tokens = json.loads(tokens_path.read_text()) if tokens_path.exists() else {}
+    with editing_json(state / SESSION_TOKENS_FILE) as tokens:
         token = tokens.get(key, {}).get("token") or secrets.token_hex(8)
         tokens[key] = {"token": token, "last_seen": date.today().isoformat()}
-        replace_private_file(tokens_path, json.dumps(tokens, indent=2) + "\n")
     return token
 
 
@@ -111,11 +108,18 @@ def keep_recent_sessions(by_session: dict) -> None:
 @contextmanager
 def editing_json(path: Path) -> Iterator[dict]:
     with exclusive_lock(path.parent):
-        content = json.loads(path.read_text()) if path.exists() else {}
+        content = read_json_object(path)
         unchanged = copy.deepcopy(content)
         yield content
         if content != unchanged:
             replace_private_file(path, json.dumps(content, indent=2) + "\n")
+
+
+def read_json_object(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text())
+    except (FileNotFoundError, ValueError):
+        return {}
 
 
 def append(state: Path, event: Event) -> None:

@@ -49,6 +49,9 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | `pending-prompt.json` | SHA-256 of the session id mapped to the skill names its latest prompt named, for the 32 most recent sessions |
 | `last-prompt.json` | Antigravity only: SHA-256 of the session id mapped to a SHA-256 of its latest prompt, for the 32 most recent sessions |
 
+A damaged `.json` file reads as empty and is replaced on its next write, so it costs at most the session tokens and
+pending prompts it held rather than stopping every hook.
+
 `usage.tsv` has seven tab-separated fields and nothing else:
 
 | Field | Values |
