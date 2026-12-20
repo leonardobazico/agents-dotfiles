@@ -11,8 +11,16 @@ USAGE_PACKAGE = REPO / "tools/usage"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 USAGE_OFF_VARIABLE = "AGENTS_DOTFILES_USAGE_OFF"
 PLUGIN_SKILLS = {
-    "cursor-plugins/pstack/0.15.51": ("correct", "swarm", "poteto-mode"),
-    "claude-plugins-official/superpowers/7.0.2": ("brainstorming",),
+    ".claude/plugins/cache/cursor-plugins/pstack/0.15.51": (
+        "correct",
+        "swarm",
+        "poteto-mode",
+    ),
+    ".claude/plugins/cache/claude-plugins-official/superpowers/7.0.2": (
+        "brainstorming",
+    ),
+    ".codex/plugins/cache/agents-dotfiles-adapted/pstack/0.15.51": ("correct",),
+    ".codex/plugins/cache/openai-curated-remote/superpowers/7.1.0": ("brainstorming",),
 }
 REPO_SKILL = "fake-repo-skill"
 
@@ -30,6 +38,10 @@ def committed_usage_hooks(settings_path: Path) -> dict[str, tuple[str, str]]:
         for hook in group["hooks"]
         if "usage-log" in hook["command"]
     }
+
+
+def kind_name_invoked_by(line: str) -> list[str]:
+    return line.split("\t")[4:]
 
 
 def make_skill(skills_dir: Path, name: str) -> None:
@@ -50,10 +62,9 @@ class UsageHomeTestCase(unittest.TestCase):
         self.build_fake_repo()
 
     def build_plugin_caches(self):
-        cache = self.home / ".claude/plugins/cache"
         for plugin_dir, skills in PLUGIN_SKILLS.items():
             for skill in skills:
-                make_skill(cache / plugin_dir / "skills", skill)
+                make_skill(self.home / plugin_dir / "skills", skill)
 
     def build_fake_repo(self):
         make_skill(self.repo / "shared/skills", REPO_SKILL)
@@ -80,9 +91,15 @@ class UsageHomeTestCase(unittest.TestCase):
             text=True,
         )
 
-    def run_claude(self, payload, **extra_env: str):
+    def run_agent(self, agent: str, payload, **extra_env: str):
         stdin = payload if isinstance(payload, str) else json.dumps(payload)
-        return self.run_command([str(self.usage_log), "claude"], stdin, **extra_env)
+        return self.run_command([str(self.usage_log), agent], stdin, **extra_env)
+
+    def run_claude(self, payload, **extra_env: str):
+        return self.run_agent("claude", payload, **extra_env)
+
+    def run_codex(self, payload, **extra_env: str):
+        return self.run_agent("codex", payload, **extra_env)
 
     def log_lines(self) -> list[str]:
         log = self.state_home / "agents-dotfiles/usage.tsv"
@@ -95,3 +112,28 @@ class UsageHomeTestCase(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
         self.assertEqual(result.stderr, "")
+
+
+class CommittedHooksTestCase(UsageHomeTestCase):
+    config_path: Path
+
+    def setUp(self):
+        super().setUp()
+        self.hooks = committed_usage_hooks(self.config_path)
+
+    def run_committed_hooks(self, steps: list[tuple[str, dict]]) -> list[list[str]]:
+        (self.home / ".local/bin").mkdir(parents=True)
+        (self.home / ".local/bin/usage-log").symlink_to(self.usage_log)
+        for event, payload in steps:
+            _, command = self.hooks[event]
+            result = self.run_command(["/bin/bash", "-c", command], json.dumps(payload))
+
+            self.assert_silent_success(result)
+        return [kind_name_invoked_by(line) for line in self.log_lines()]
+
+    def assert_committed_hooks_exit_zero_without_the_binary(self):
+        for _, command in self.hooks.values():
+            result = self.run_command(["/bin/bash", "-c", command], "{}")
+
+            self.assert_silent_success(result)
+        self.assertEqual(self.log_lines(), [])

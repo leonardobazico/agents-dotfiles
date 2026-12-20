@@ -18,6 +18,10 @@ Named here, owned elsewhere:
 
 - `SessionStart` (matcher `startup|clear`), `UserPromptSubmit`, and `PostToolUse` (matcher `Skill|Read`) entries in
   `harnesses/claude/settings.json`. Each is guarded so a machine without `~/.local/bin/usage-log` exits 0.
+- `SessionStart` (matcher `startup|clear`), `UserPromptSubmit`, and `PostToolUse` (matcher `Bash`) groups in
+  `harnesses/codex/hooks.json`, guarded the same way. Each is the last group of its event: Codex keys a hook's approval
+  by its group and hook index (the `[hooks.state]` keys in `~/.codex/config.toml`), so appending leaves the approvals of
+  the hooks before it in place.
 - `AGENTS_DOTFILES_USAGE_OFF=1` in the child environment of `scripts/run_claude_evals.py` and
   `scripts/codex_evals/codex_agent.py`, so eval sessions are not counted.
 - `TOOLS`, `TOOL_TARGETS_usage`, and `TARGET_usage_bin` in the `Makefile`.
@@ -40,7 +44,7 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 | -- | -- |
 | date | `YYYY-MM-DD`, local time |
 | machine | The UUID from `machine-id` |
-| agent | `claude` |
+| agent | `claude` or `codex` |
 | session | 16 hex characters, never the agent's session id; empty for `rule-check` |
 | kind | `session` or `skill` |
 | name | The skill name; empty for `session` |
@@ -49,9 +53,9 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 ## Behavior
 
 - A skill name is logged only when it is on the allowlist built from what is installed: `pstack:<folder>` and
-  `superpowers:<folder>` from `~/.claude/plugins/cache/*/<plugin>/*/skills/`, and bare folder names from this repo's
-  `shared/skills/` (except `templates`). The repo is found from the real path of `bin/usage-log`. Anything else is
-  dropped.
+  `superpowers:<folder>` from `~/.claude/plugins/cache/*/<plugin>/*/skills/` and
+  `~/.codex/plugins/cache/*/<plugin>/*/skills/`, and bare folder names from this repo's `shared/skills/` (except
+  `templates`). The repo is found from the real path of `bin/usage-log`. Anything else is dropped.
 - Claude Code: `SessionStart` logs one `session` line. Its matcher leaves out `resume`, which keeps the original session
   id (`claude --help`, `--fork-session`), and `compact`, which continues the session. A `Skill` tool call logs `model`,
   or `subagent` when the payload carries `agent_id`. A `Read` of a `SKILL.md` counts the same way, but only when the
@@ -60,14 +64,26 @@ reset it. The directory is kept at mode `0700` and every file at `0600`, whateve
 - Claude Code: `UserPromptSubmit` logs `user` for each allowlisted `/<plugin>:<skill>`, `$<plugin>:<skill>`, or bare
   `/<skill>` standing as its own token anywhere in the prompt, because slash expansion loads the skill without a tool
   event. Bare names come only from this repo's `shared/skills/`, so `/help` or a path such as `/usr/bin` is dropped.
-- One load seen by two hooks counts once: the prompt's names are kept per session, and the first `Skill` or `Read` load
-  of one of them by the main agent is not logged again. A new prompt replaces the session's names. Later loads, other
-  skills, and subagent loads count separately.
+- Codex: `SessionStart` logs one `session` line, with the same matcher as Claude Code. Codex has no skill tool; the
+  model loads a skill by reading its `SKILL.md` through the shell. A `Bash` call logs `model` once for each distinct
+  skill whose `SKILL.md` appears as a word in the command and resolves into a skills folder above; relative words
+  resolve against the payload's `cwd`, and `~/` and `$HOME` against `HOME`. A `SKILL.md` word in a command that does not
+  read it, such as `ls`, counts too. The captured Codex payloads carry no subagent marker, so nothing logs `subagent`.
+- Codex: `UserPromptSubmit` logs `user` for each allowlisted `$<plugin>:<skill>` or bare `$<skill>`, because a `$`
+  mention injects the skill into the turn without a tool event. Bare `/<skill>` is a Codex slash command, not a skill,
+  and is not matched.
+- One load seen by two hooks counts once: the prompt's names are kept per session, and the first `Skill`, `Read`, or
+  shell load of one of them by the main agent is not logged again. A new prompt replaces the session's names. Later
+  loads, other skills, and subagent loads count separately.
 - `tests/fixtures/claude/` holds payloads captured from Claude Code on 2026-12-20 with private values replaced. The
   subagent fixture adds `agent_id` and `agent_type` to the captured `PostToolUse` shape, as Claude Code sends inside a
   subagent. The foreign `SKILL.md` read fixture swaps the captured path for one outside every skills folder.
+- `tests/fixtures/codex/` holds payloads captured from `codex exec` 0.178.0 on 2026-12-20, with hooks passed inline as
+  `-c hooks.<Event>=[...]` and `--dangerously-bypass-hook-trust`, so no live config changed. Private values are
+  replaced, the prompt is shortened, and the shell output is cut to the frontmatter.
 - Every Claude Code usage hook runs with `async: true`: they add no context, so a session never waits on them. The
-  prompt hook finishes long before the model's first tool call, so deduplication does not depend on the order.
+  prompt hook finishes long before the model's first tool call, so deduplication does not depend on the order. Codex
+  usage hooks run synchronously, before the turn goes on; each call costs about 50 ms, mostly Python start-up.
 - `AGENTS_DOTFILES_USAGE_OFF` set to any non-empty value turns logging off.
 - Any error exits 0 with no output and no log line. A broken logger shows up as missing `session` lines, not as a
   blocked session.
@@ -86,3 +102,15 @@ Claude Code:
 5. Ask for a subagent that loads a skill. Expect one `skill` line with `subagent`.
 6. Run `/compact`. Expect no new `session` line.
 7. Confirm no line holds a path, prompt text, or the session id.
+
+Codex:
+
+1. Run `/hooks` and approve the three `usage-log` hooks. Every edit to `harnesses/codex/hooks.json` needs this again; an
+   unapproved hook never runs.
+2. Start a new session. Expect one `session` line.
+3. Ask for a task the model answers by loading a skill. Expect one `skill` line with `model`.
+4. Type `$pstack:<skill> <task>`. Expect one `skill` line with `user`, and none if the model then reads that `SKILL.md`.
+5. Type `$<repo-skill> <task>` for a skill from `shared/skills/`. Expect one `skill` line with `user`.
+6. Ask for a task where one skill loads another. Expect one `skill` line per skill loaded.
+7. Resume the session with `codex resume`. Expect no new `session` line.
+8. Confirm no line holds a path, prompt text, or the session id.

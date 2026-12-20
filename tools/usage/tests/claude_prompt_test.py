@@ -7,11 +7,10 @@ from claude_test_support import (
     SLASH_PROMPT,
     SUBAGENT_SKILL_CALL,
     calling_skill,
-    kind_name_invoked_by,
     prompting,
     reading,
 )
-from usage_test_support import REPO_SKILL, UsageHomeTestCase
+from usage_test_support import REPO_SKILL, UsageHomeTestCase, kind_name_invoked_by
 
 
 class ClaudePromptTests(UsageHomeTestCase):

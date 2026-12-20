@@ -12,14 +12,14 @@ from claude_test_support import (
     SLASH_PROMPT,
     SUBAGENT_SKILL_CALL,
     calling_skill,
-    kind_name_invoked_by,
     reading,
 )
 from usage_test_support import (
     REPO,
     REPO_SKILL,
+    CommittedHooksTestCase,
     UsageHomeTestCase,
-    committed_usage_hooks,
+    kind_name_invoked_by,
 )
 
 HOOK_COMMAND = (
@@ -145,10 +145,8 @@ class ClaudeHookTests(UsageHomeTestCase):
         self.assertEqual(self.log_lines(), [])
 
 
-class CommittedClaudeHookTests(UsageHomeTestCase):
-    def setUp(self):
-        super().setUp()
-        self.hooks = committed_usage_hooks(REPO / "harnesses/claude/settings.json")
+class CommittedClaudeHookTests(CommittedHooksTestCase):
+    config_path = REPO / "harnesses/claude/settings.json"
 
     def test_settings_call_the_logger_on_new_sessions_and_skill_calls(self):
         self.assertEqual(
@@ -161,20 +159,16 @@ class CommittedClaudeHookTests(UsageHomeTestCase):
         )
 
     def test_committed_hooks_log_through_the_stowed_binary(self):
-        (self.home / ".local/bin").mkdir(parents=True)
-        (self.home / ".local/bin/usage-log").symlink_to(self.usage_log)
 
-        for event, payload in (
-            ("SessionStart", SESSION_START),
-            ("UserPromptSubmit", MID_SENTENCE_PROMPT),
-            ("PostToolUse", SKILL_CALL),
-            ("PostToolUse", reading(self.home / PSTACK_SKILLS / "swarm/SKILL.md")),
-        ):
-            _, command = self.hooks[event]
-            result = self.run_command(["/bin/bash", "-c", command], json.dumps(payload))
+        lines = self.run_committed_hooks(
+            [
+                ("SessionStart", SESSION_START),
+                ("UserPromptSubmit", MID_SENTENCE_PROMPT),
+                ("PostToolUse", SKILL_CALL),
+                ("PostToolUse", reading(self.home / PSTACK_SKILLS / "swarm/SKILL.md")),
+            ]
+        )
 
-            self.assert_silent_success(result)
-        lines = [kind_name_invoked_by(line) for line in self.log_lines()]
         self.assertEqual(
             lines,
             [
@@ -185,12 +179,7 @@ class CommittedClaudeHookTests(UsageHomeTestCase):
         )
 
     def test_committed_hooks_exit_zero_without_the_binary(self):
-        for event in ("SessionStart", "UserPromptSubmit", "PostToolUse"):
-            _, command = self.hooks[event]
-            result = self.run_command(["/bin/bash", "-c", command], "{}")
-
-            self.assert_silent_success(result)
-        self.assertEqual(self.log_lines(), [])
+        self.assert_committed_hooks_exit_zero_without_the_binary()
 
 
 if __name__ == "__main__":

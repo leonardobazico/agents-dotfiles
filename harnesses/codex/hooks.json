@@ -11,6 +11,41 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || exit 0; \"$HOME/.local/bin/usage-log\" codex",
+            "statusMessage": "Logging the session for usage tracking"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || exit 0; \"$HOME/.local/bin/usage-log\" codex",
+            "statusMessage": "Logging skill mentions for usage tracking"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x \"$HOME/.local/bin/usage-log\" ] || exit 0; \"$HOME/.local/bin/usage-log\" codex",
+            "statusMessage": "Logging skill loads for usage tracking"
+          }
+        ]
+      }
     ]
   }
 }

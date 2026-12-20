@@ -1,0 +1,10 @@
+{
+  "session_id": "0f1e2d3c-4b5a-7968-8776-a5b4c3d2e1f0",
+  "turn_id": "0f1e2d3c-5e96-7c10-84d3-1c2c16c0898b",
+  "transcript_path": "/home/user/.codex/sessions/2026/12/20/rollout-2026-12-20T13-01-48-0f1e2d3c-4b5a-7968-8776-a5b4c3d2e1f0.jsonl",
+  "cwd": "/home/user/project",
+  "hook_event_name": "UserPromptSubmit",
+  "model": "gpt-6-luna",
+  "permission_mode": "default",
+  "prompt": "$pstack:correct fix this"
+}

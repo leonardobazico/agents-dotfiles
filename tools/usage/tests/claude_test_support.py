@@ -20,7 +20,3 @@ def prompting(prompt: str) -> dict:
 
 def reading(path) -> dict:
     return {**SKILL_READ, "tool_input": {"file_path": str(path)}}
-
-
-def kind_name_invoked_by(line: str) -> list[str]:
-    return line.split("\t")[4:]

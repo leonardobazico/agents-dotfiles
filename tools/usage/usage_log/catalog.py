@@ -7,6 +7,7 @@ from pathlib import Path
 
 SKILL_NAME = re.compile(r"^[a-z0-9-]+(:[a-z0-9-]+)?$")
 PLUGIN_NAMESPACES = ("pstack", "superpowers")
+PLUGIN_CACHES = (".claude/plugins/cache", ".codex/plugins/cache")
 NOT_A_SKILL = "templates"
 SKILL_FILE = "SKILL.md"
 PROMPT_SKILL = re.compile(
@@ -49,11 +50,11 @@ class SkillCatalog:
 
 
 def plugin_skill_folders(home: Path) -> tuple[SkillFolder, ...]:
-    cache = home / ".claude" / "plugins" / "cache"
     return tuple(
         (Path(os.path.realpath(folder)), f"{namespace}:")
+        for cache in PLUGIN_CACHES
         for namespace in PLUGIN_NAMESPACES
-        for folder in cache.glob(f"*/{namespace}/*/skills")
+        for folder in (home / cache).glob(f"*/{namespace}/*/skills")
         if folder.is_dir()
     )
 
@@ -62,10 +63,10 @@ def repo_skill_folders(repo_root: Path) -> tuple[SkillFolder, ...]:
     return ((Path(os.path.realpath(repo_root / "shared" / "skills")), ""),)
 
 
-def prompt_skills(prompt: str, catalog: SkillCatalog, bare: bool) -> list[str]:
+def prompt_skills(prompt: str, catalog: SkillCatalog, bare_sigil: str) -> list[str]:
     named = (
         name
         for sigil, name in PROMPT_SKILL.findall(prompt)
-        if ":" in name or (bare and sigil == "/")
+        if ":" in name or sigil == bare_sigil
     )
     return list(dict.fromkeys(name for name in named if catalog.resolve(name)))
