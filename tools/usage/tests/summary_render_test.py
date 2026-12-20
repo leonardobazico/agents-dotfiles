@@ -5,19 +5,22 @@ from datetime import date
 from pathlib import Path
 
 from summary_test_support import rule_check, session, skill
+from usage_test_support import REPO_SKILL, UsageHomeTestCase
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 rules = importlib.import_module("usage_log.rules")
 summary = importlib.import_module("usage_log.summary")
+catalog = importlib.import_module("usage_log.catalog")
 
 AGENTS = ("claude", "codex", "agy", "opencode")
 WINDOW = (date(2026, 12, 1), date(2026, 12, 19))
 UNWIRED = rules.Rule("tone-1", "Be concise.", "prose-only", False)
+EMPTY_CATALOG = catalog.SkillCatalog(frozenset(), ())
 WIRED = rules.Rule("extreme-programming-defaults-6", "DRY", "habit-hooks", True)
 
 
-def render(events, rule_table=(UNWIRED,)):
-    tracked = summary.Tracked(AGENTS, list(rule_table))
+def render(events, rule_table=(UNWIRED,), skills=frozenset()):
+    tracked = summary.Tracked(AGENTS, list(rule_table), skills=skills)
     return summary.render(events, summary.Window(*WINDOW), "a", tracked)
 
 
@@ -66,6 +69,28 @@ class RenderTests(unittest.TestCase):
 
         self.assertEqual(rows, [["claude", "pstack:swarm", "model", "5", "1"]])
 
+    def test_unused_allowlisted_skills_read_zero_for_each_measured_agent(self):
+        allowlisted = frozenset({"pstack:correct", "pstack:swarm", "deslop"})
+        events = [
+            session("claude", "s1"),
+            skill("claude", "s1", "pstack:correct", "model"),
+            session("agy", "s2"),
+        ]
+
+        rows = table_rows(render(events, skills=allowlisted), "Skills")
+
+        self.assertEqual(
+            rows,
+            [
+                ["agy", "deslop", "none", "0", "0"],
+                ["agy", "pstack:correct", "none", "0", "0"],
+                ["agy", "pstack:swarm", "none", "0", "0"],
+                ["claude", "deslop", "none", "0", "0"],
+                ["claude", "pstack:correct", "model", "1", "1"],
+                ["claude", "pstack:swarm", "none", "0", "0"],
+            ],
+        )
+
     def test_render_leaves_out_events_outside_the_window(self):
         events = [
             skill("claude", "s1", "pstack:swarm", "model", when="2026-11-30"),
@@ -108,7 +133,7 @@ class RenderTests(unittest.TestCase):
 
     def test_installed_agents_note_subagents_only_for_codex(self):
         markdown = summary.render(
-            [], summary.Window(*WINDOW), "a", summary.Tracked.installed()
+            [], summary.Window(*WINDOW), "a", summary.Tracked.installed(EMPTY_CATALOG)
         )
 
         self.assertEqual(
@@ -141,6 +166,21 @@ class RenderTests(unittest.TestCase):
 
         self.assertNotIn("/", markdown)
         self.assertIn("2026-12-01 to 2026-12-19", markdown)
+
+
+class InstalledSkillsTests(UsageHomeTestCase):
+    def test_installed_skills_are_the_catalog_allowlist(self):
+        installed = catalog.SkillCatalog.from_home(self.home, self.repo)
+        tracked = summary.Tracked.installed(installed)
+
+        markdown = summary.render(
+            [session("claude", "s1")], summary.Window(*WINDOW), "a", tracked
+        )
+
+        unused = {row[1] for row in table_rows(markdown, "Skills")}
+        self.assertEqual(unused, installed.names)
+        self.assertIn(REPO_SKILL, unused)
+        self.assertIn("pstack:correct", unused)
 
 
 if __name__ == "__main__":

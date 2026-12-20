@@ -176,7 +176,9 @@ the window:
   count includes subagents. Only Codex: its captured payloads carry no subagent marker. Claude Code fires no
   `SessionStart` for a subagent, and Antigravity and OpenCode name the root of a subagent.
 - Per agent, skill, and invoked-by: uses, and sessions with any use, counted by distinct session token. An empty
-  invoked-by reads `unknown`.
+  invoked-by reads `unknown`. For each agent with a `session` line in the window, every skill in this machine's
+  allowlist (the skills folders above) with no use reads `none` and 0, so a skill that never fired still has a row to
+  judge. An agent without sessions gets no such rows, so it still reads `not measured`.
 - Per rule in `agents-md-rules.tsv`: its enforcer and check count, or `not wired` when `reports-firing` is `no`.
 
 The heading names the machine by its label from the beads memory `machine-labels`, a JSON object mapping machine UUID to

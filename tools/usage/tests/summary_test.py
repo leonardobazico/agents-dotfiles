@@ -65,7 +65,8 @@ class SummaryRunTests(unittest.TestCase):
     def run_summary(self, answer: str) -> str:
         stdout = io.StringIO()
         terminal = summary.Terminal(io.StringIO(answer), stdout)
-        exit_code = summary.run(self.state, TODAY, self.beads, terminal)
+        tracked = summary.Tracked(("claude",), [])
+        exit_code = summary.run(self.state, TODAY, self.beads, terminal, tracked)
         self.assertEqual(exit_code, 0)
         return stdout.getvalue()
 

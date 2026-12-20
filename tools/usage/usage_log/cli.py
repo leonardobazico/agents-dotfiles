@@ -28,7 +28,10 @@ def main(
     if command == SUMMARY:
         terminal = summary.Terminal(stdin, stdout)
         beads = BeadsCli.create(REPO_ROOT)
-        return summary.run(store.state_dir(environ), date.today(), beads, terminal)
+        catalog = SkillCatalog.from_home(Path(environ["HOME"]), REPO_ROOT)
+        tracked = summary.Tracked.installed(catalog)
+        state = store.state_dir(environ)
+        return summary.run(state, date.today(), beads, terminal, tracked)
     if command == REVIEW_NEXT:
         return review.run(date.today(), BeadsCli.create(REPO_ROOT), stdout)
     if command == RULE_CHECK:

@@ -9,11 +9,13 @@ from typing import NamedTuple, TextIO
 from usage_log import rules, store
 from usage_log.agents import AGENT_HOOKS
 from usage_log.beads import BeadsCli
+from usage_log.catalog import SkillCatalog
 
 LAST_SUMMARY_FILE = "last-summary"
 CONFIRMATIONS = {"y", "yes"}
 CONFIRMATION_PROMPT = "Write this summary to beads and run make beads-push? [y/N] "
 UNKNOWN_INVOKER = "unknown"
+NO_INVOKER = "none"
 NOT_MEASURED = "not measured"
 NOT_WIRED = "not wired"
 SUBAGENT_SESSIONS_NOTE = (
@@ -34,15 +36,21 @@ class Tracked:
     agents: tuple[str, ...]
     rules: list[rules.Rule]
     subagent_sessions: frozenset[str] = frozenset()
+    skills: frozenset[str] = frozenset()
 
     @classmethod
-    def installed(cls) -> Tracked:
+    def installed(cls, catalog: SkillCatalog) -> Tracked:
         subagent_sessions = frozenset(
             agent
             for agent, hooks in AGENT_HOOKS.items()
             if hooks.sessions_include_subagents
         )
-        return cls(tuple(AGENT_HOOKS), rules.load(rules.TABLE), subagent_sessions)
+        return cls(
+            tuple(AGENT_HOOKS),
+            rules.load(rules.TABLE),
+            subagent_sessions,
+            catalog.names,
+        )
 
 
 @dataclass(frozen=True)
@@ -81,7 +89,7 @@ def render(
         [f"# {title(label, summarized)}"],
         ["## Sessions", "", *sessions_table(inside, tracked.agents)],
         *subagent_session_notes(tracked),
-        ["## Skills", "", *skills_table(inside)],
+        ["## Skills", "", *skills_table(inside, tracked.skills)],
         ["## Rule checks", "", *rule_checks_table(inside, tracked.rules)],
     ]
     return "\n\n".join("\n".join(section) for section in sections) + "\n"
@@ -104,18 +112,31 @@ def subagent_session_notes(tracked: Tracked) -> list[list[str]]:
     ]
 
 
-def skills_table(events: list[store.Event]) -> list[str]:
+def skills_table(events: list[store.Event], allowlisted: frozenset[str]) -> list[str]:
     sessions_by_use: defaultdict[tuple[str, str, str], list[str]] = defaultdict(list)
     for event in events:
         if event.kind == "skill":
             invoked_by = event.invoked_by or UNKNOWN_INVOKER
             sessions_by_use[(event.agent, event.name, invoked_by)].append(event.session)
-    rows = [
+    used = [
         [*use, str(len(sessions)), str(len(set(sessions)))]
-        for use, sessions in sorted(sessions_by_use.items())
+        for use, sessions in sessions_by_use.items()
     ]
     header = ["agent", "skill", "invoked by", "uses", "sessions with any use"]
-    return markdown_table(header, rows)
+    return markdown_table(header, sorted(used + unused_skills(events, allowlisted)))
+
+
+def unused_skills(
+    events: list[store.Event], allowlisted: frozenset[str]
+) -> list[list[str]]:
+    measured = {event.agent for event in events if event.kind == "session"}
+    used = {(event.agent, event.name) for event in events if event.kind == "skill"}
+    return [
+        [agent, name, NO_INVOKER, "0", "0"]
+        for agent in measured
+        for name in allowlisted
+        if (agent, name) not in used
+    ]
 
 
 def rule_checks_table(
@@ -145,13 +166,15 @@ def markdown_row(cells: list[str]) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
-def run(state: Path, today: date, beads: BeadsCli, terminal: Terminal) -> int:
+def run(
+    state: Path, today: date, beads: BeadsCli, terminal: Terminal, tracked: Tracked
+) -> int:
     summarized = window(state, today)
     if summarized.start > summarized.end:
         terminal.show("usage-summary: nothing to summarize before today\n")
         return 0
     label = beads.label_for((state / store.MACHINE_ID_FILE).read_text().strip())
-    body = render(store.read_events(state), summarized, label, Tracked.installed())
+    body = render(store.read_events(state), summarized, label, tracked)
     terminal.show(f"{body}\n")
     if not terminal.confirm(CONFIRMATION_PROMPT):
         terminal.show("usage-summary: nothing written\n")
