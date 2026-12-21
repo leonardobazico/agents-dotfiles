@@ -196,6 +196,13 @@ else
   pass "link-all leaves tool packages alone"
 fi
 
+plan="$(make -C "$repo_root" -n usage-current 2>&1)"
+if printf '%s' "$plan" | grep -q 'tools/usage/bin/usage-log current'; then
+  pass "usage-current shows the usage log through today"
+else
+  fail "usage-current shows the usage log through today (got: $plan)"
+fi
+
 plan="$(make -C "$repo_root" -n beads-push 2>&1)"
 if printf '%s' "$plan" | grep -q 'tools/beads/beads-push.sh'; then
   pass "beads-push calls the guarded script"

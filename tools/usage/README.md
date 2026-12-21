@@ -185,12 +185,16 @@ The heading names the machine by its label from the beads memory `machine-labels
 label (`bd remember --key machine-labels '{"<uuid>": "a"}'`); an unmapped UUID shows as itself. The summary holds only
 agent names, skill names, rule IDs, enforcers, dates, and counts.
 
-It then asks for confirmation. Only `y` or `yes` goes on; anything else writes nothing. On confirmation it creates a
-beads `chore` labeled `usage-summary` with the summary as its description, trims the log to events after the window,
-drops `session-tokens.json` entries last seen in the window, writes `last-summary`, and runs `make beads-push`. The log
-is trimmed before the push, so a failed push is retried with `make beads-push` alone; a rerun of `make usage-summary`
-starts after the recorded window instead of recording it twice. `usage-log` appends and trims under one lock on the
-state directory, so a hook that fires during the trim is not lost.
+`make usage-current` prints the same summary from the day after `last-summary` through today, and stops there: no
+confirmation, no beads write, no trim, no push. Use it to watch usage as it happens or to check that hooks are logging.
+It reads `nothing logged yet` on a machine where no hook has logged.
+
+`make usage-summary` then asks for confirmation. Only `y` or `yes` goes on; anything else writes nothing. On
+confirmation it creates a beads `chore` labeled `usage-summary` with the summary as its description, trims the log to
+events after the window, drops `session-tokens.json` entries last seen in the window, writes `last-summary`, and runs
+`make beads-push`. The log is trimmed before the push, so a failed push is retried with `make beads-push` alone; a rerun
+of `make usage-summary` starts after the recorded window instead of recording it twice. `usage-log` appends and trims
+under one lock on the state directory, so a hook that fires during the trim is not lost.
 
 ## Review
 

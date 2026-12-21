@@ -9,7 +9,7 @@ from usage_test_support import REPO_SKILL, UsageHomeTestCase
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 rules = importlib.import_module("usage_log.rules")
-summary = importlib.import_module("usage_log.summary")
+report = importlib.import_module("usage_log.report")
 catalog = importlib.import_module("usage_log.catalog")
 
 AGENTS = ("claude", "codex", "agy", "opencode")
@@ -20,8 +20,8 @@ WIRED = rules.Rule("extreme-programming-defaults-6", "DRY", "habit-hooks", True)
 
 
 def render(events, rule_table=(UNWIRED,), skills=frozenset()):
-    tracked = summary.Tracked(AGENTS, list(rule_table), skills=skills)
-    return summary.render(events, summary.Window(*WINDOW), "a", tracked)
+    tracked = report.Tracked(AGENTS, list(rule_table), skills=skills)
+    return report.render(events, report.Window(*WINDOW), "a", tracked)
 
 
 def section_lines(markdown: str, heading: str) -> list[str]:
@@ -119,9 +119,9 @@ class RenderTests(unittest.TestCase):
         )
 
     def test_sessions_note_each_agent_whose_count_includes_subagents(self):
-        tracked = summary.Tracked(AGENTS, [UNWIRED], frozenset({"codex", "agy"}))
+        tracked = report.Tracked(AGENTS, [UNWIRED], frozenset({"codex", "agy"}))
 
-        markdown = summary.render([], summary.Window(*WINDOW), "a", tracked)
+        markdown = report.render([], report.Window(*WINDOW), "a", tracked)
 
         self.assertEqual(
             notes(markdown, "Sessions"),
@@ -132,8 +132,8 @@ class RenderTests(unittest.TestCase):
         )
 
     def test_installed_agents_note_subagents_only_for_codex(self):
-        markdown = summary.render(
-            [], summary.Window(*WINDOW), "a", summary.Tracked.installed(EMPTY_CATALOG)
+        markdown = report.render(
+            [], report.Window(*WINDOW), "a", report.Tracked.installed(EMPTY_CATALOG)
         )
 
         self.assertEqual(
@@ -171,10 +171,10 @@ class RenderTests(unittest.TestCase):
 class InstalledSkillsTests(UsageHomeTestCase):
     def test_installed_skills_are_the_catalog_allowlist(self):
         installed = catalog.SkillCatalog.from_home(self.home, self.repo)
-        tracked = summary.Tracked.installed(installed)
+        tracked = report.Tracked.installed(installed)
 
-        markdown = summary.render(
-            [session("claude", "s1")], summary.Window(*WINDOW), "a", tracked
+        markdown = report.render(
+            [session("claude", "s1")], report.Window(*WINDOW), "a", tracked
         )
 
         unused = {row[1] for row in table_rows(markdown, "Skills")}

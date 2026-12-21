@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import TextIO
 
-from usage_log import agents, review, rules, store, summary
+from usage_log import agents, report, review, rules, store, summary
 from usage_log.beads import BeadsCli
 from usage_log.catalog import SkillCatalog
 
@@ -15,6 +15,7 @@ USAGE_OFF_VARIABLE = "AGENTS_DOTFILES_USAGE_OFF"
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RULE_CHECK = "rule-check"
 SUMMARY = "summary"
+CURRENT = "current"
 REVIEW_NEXT = "review-next"
 
 
@@ -25,13 +26,14 @@ def main(
     environ: Mapping[str, str] = os.environ,
 ) -> int:
     command = arguments[0] if arguments else ""
-    if command == SUMMARY:
+    if command in (SUMMARY, CURRENT):
+        show_usage = summary.run if command == SUMMARY else summary.show_current
         terminal = summary.Terminal(stdin, stdout)
         beads = BeadsCli.create(REPO_ROOT)
         catalog = SkillCatalog.from_home(Path(environ["HOME"]), REPO_ROOT)
-        tracked = summary.Tracked.installed(catalog)
+        tracked = report.Tracked.installed(catalog)
         state = store.state_dir(environ)
-        return summary.run(state, date.today(), beads, terminal, tracked)
+        return show_usage(state, date.today(), beads, terminal, tracked)
     if command == REVIEW_NEXT:
         return review.run(date.today(), BeadsCli.create(REPO_ROOT), stdout)
     if command == RULE_CHECK:
