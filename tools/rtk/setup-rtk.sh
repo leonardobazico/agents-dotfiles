@@ -21,6 +21,16 @@ has_command() {
   command -v "$1" >/dev/null 2>&1
 }
 
+refuse_codex_hooks_link_into_removed_package() {
+  local codex_hooks="$HOME/.codex/hooks.json"
+  [ -L "$codex_hooks" ] || return 0
+  case "$(readlink "$codex_hooks")" in
+  *tools/rtk/codex/hooks.json)
+    fail "$codex_hooks links to tools/rtk/codex/hooks.json, which moved to harnesses/codex; follow \"Upgrading a machine linked before the move\" in tools/rtk/README.md, then rerun"
+    ;;
+  esac
+}
+
 require_rtk_for_uninstall() {
   has_command rtk && return
   fail "reinstall rtk before uninstalling its integrations"
@@ -44,6 +54,8 @@ ensure_current_rtk() {
   fi
   install_rtk
 }
+
+refuse_codex_hooks_link_into_removed_package
 
 if [ "$mode" = "--uninstall" ]; then
   require_rtk_for_uninstall

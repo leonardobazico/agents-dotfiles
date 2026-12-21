@@ -105,6 +105,27 @@ else
   fail "setup-rtk leaves Codex and unrelated sentinels unchanged"
 fi
 
+new_case
+mkdir -p "$case_home/.codex"
+ln -s ../agents-dotfiles/tools/rtk/codex/hooks.json "$case_home/.codex/hooks.json"
+if ! run_make setup-rtk &&
+  grep -q 'tools/rtk/README.md' "$output" &&
+  [ "$(readlink "$case_home/.codex/hooks.json")" = ../agents-dotfiles/tools/rtk/codex/hooks.json ] &&
+  [ ! -e "$case_home/.gemini/config/plugins/rtk" ]; then
+  pass "setup-rtk refuses a Codex hooks link into the removed tools/rtk/codex and names the README"
+else
+  fail "setup-rtk refuses a Codex hooks link into the removed tools/rtk/codex and names the README"
+fi
+
+new_case
+mkdir -p "$case_home/.codex"
+ln -s ../agents-dotfiles/harnesses/codex/hooks.json "$case_home/.codex/hooks.json"
+if run_make setup-rtk && [ -f "$case_home/.gemini/config/plugins/rtk/hooks.json" ]; then
+  pass "setup-rtk accepts a Codex hooks link into harnesses/codex"
+else
+  fail "setup-rtk accepts a Codex hooks link into harnesses/codex"
+fi
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures failure(s)"
   exit 1

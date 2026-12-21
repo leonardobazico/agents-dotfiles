@@ -103,7 +103,8 @@ rtk-less machine gets raw output and, on Claude, a hook warning, not blocked com
 The rtk Codex hooks moved from `tools/rtk/codex/hooks.json` to `harnesses/codex/hooks.json`. A machine that ran
 `setup-rtk` before the move has `~/.codex/hooks.json` as a dangling symlink into `tools/rtk`. Codex then loads no hooks
 silently, `make link-harnesses` fails in `adopt-harness.sh`, and `make teardown-rtk` no longer unlinks it. A
-`hooks.json.bak` may also be stranded.
+`hooks.json.bak` may also be stranded. `make setup-rtk` and `make teardown-rtk` refuse to run while that link exists and
+point here, because only a human can decide what to do with the stranded backup.
 
 ```bash
 ls -l ~/.codex/hooks.json
