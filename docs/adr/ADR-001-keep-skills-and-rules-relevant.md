@@ -29,12 +29,10 @@ Two premises drive the decision:
 Constraints:
 
 - **Works across agents and machines**, not only Claude Code on one machine.
-- **Private data stays private.** This repo is public; its beads store is private and syncs through `make beads-push`.
-  Corrections made in work or client repos must not carry project details into either.
+- **Private data stays private.** This repo is public. Corrections made in work or client repos must not carry project
+  details into it.
 - **Token budget.** The global `AGENTS.md` is at 3,491 of its 3,500-token cap. Anything always loaded needs a trim
   first.
-- **Beads stores are per repo.** `bd` finds the store of the repo it runs in, so recording a correction made in another
-  repo into the agents-dotfiles store needs a deliberate cross-repo path.
 
 Evidence sources available today:
 
@@ -90,7 +88,7 @@ Pros:
 - Removes the model's variability where it matters, instead of relying on it to follow more prose.
 - Gives removal a defensible basis (an enforced check, an eval result), which corrections alone cannot.
 - Change-triggered review keeps pace with new models and agents, as the Radar recommends.
-- Reuses what exists: pre-commit hooks, `habit-hooks`, eval runners, beads.
+- Reuses what exists: pre-commit hooks, `habit-hooks`, eval runners.
 
 Cons:
 
@@ -147,12 +145,12 @@ what to review. The choice of usage-counting tool stays a separate ADR.
 - **Minimal recording as a fallback:** if a review finds that fixing in place leaves too little evidence (for example,
   the same rule keeps needing fixes in different sessions or machines, and no one connects them), add recording that
   holds only the rule or skill ID, the agent, the machine label, and the date, with no free text, written through one
-  wrapper script into the agents-dotfiles beads store with `bd create`. The human makes that call during a review.
+  wrapper script into a private store. The human makes that call during a review.
 - **New checks:** rules that can be checked by script (commit content, formatting, file layout) gain checks in
   pre-commit hooks or a shared script usable from any repo.
 - **Evals as the removal gate:** a skill is removed only after a with and without eval, or an unaided-score check, on
   the current models.
-- **Review cadence:** a monthly recurring beads issue schedules the review, plus a review whenever a new model or agent
+- **Review cadence:** a monthly recurring issue schedules the review, plus a review whenever a new model or agent
   version is adopted. Each review records what was added, enforced, or removed. When reviews start, and which evidence
   the first ones use before a usage-counting tool exists, is set by the implementation phase if this option is approved.
 - **pstack first:** pstack is installed on every agent and machine before the usage-counting work starts, so fixing in
@@ -169,8 +167,8 @@ recommendation. The implementation phase sets when reviews start and which evide
 usage-counting tool stays a separate ADR.
 
 Implementation note (2026-12-20): the implementation phase settled the usage-counting tool without a separate ADR. Usage
-is counted by this repo's own agent hooks and logging script, with per-machine summaries reviewed by the human before
-they reach the private beads store. AgentsView and skillusage were not adopted.
+is counted by this repo's own agent hooks and logging script, with the counts kept in a local log on each machine for
+the human to review. AgentsView and skillusage were not adopted.
 
 ## References
 
