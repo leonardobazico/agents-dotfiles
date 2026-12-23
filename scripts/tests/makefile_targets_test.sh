@@ -219,7 +219,8 @@ for command_name in brew bd; do
   chmod +x "$beads_bin/$command_name"
 done
 beads_make() {
-  PATH="$beads_bin:$PATH" make -C "$repo_root" "$1" \
+  HOME="$test_root/beads-home" XDG_STATE_HOME="$test_root/beads-state" PATH="$beads_bin:$PATH" \
+    make -C "$repo_root" "$1" \
     TARGET_beads_antigravity="$beads_agy" TARGET_beads_bin="$beads_local_bin" >/dev/null 2>&1
 }
 beads_links_present() {
