@@ -60,8 +60,8 @@ Run the full repo pass when you first set it up or need to recheck everything:
 pre-commit run --all-files
 ```
 
-`.editorconfig` is the single source of indentation. `editorconfig-checker` runs last and fails on anything the
-formatters left behind, including heredoc bodies, which `shfmt` never touches.
+`.editorconfig` is the single source of indentation. `editorconfig-checker` runs after the formatters and fails on
+anything they left behind, including heredoc bodies, which `shfmt` never touches.
 
 A skill whose tests use only the standard library puts `*_test.py` files in `scripts/tests/` and `scripts/run_tests.sh`
 discovers them. A skill that needs third-party packages gets its own runner and hook, as `count-tokens` does.

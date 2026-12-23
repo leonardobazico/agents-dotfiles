@@ -1,5 +1,6 @@
 default_stages: [pre-commit]
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
+fail_fast: true
 
 repos:
   # First, so its coaching appears before the raw linter output below.
@@ -83,19 +84,6 @@ repos:
 
   - repo: local
     hooks:
-      - id: unittest
-        name: python unittest suite
-        entry: shared/skills/count-tokens/scripts/run_tests.sh
-        language: system
-        pass_filenames: false
-        always_run: true
-      - id: script-tests
-        name: repository script tests
-        entry: scripts/run_tests.sh
-        language: system
-        pass_filenames: false
-        always_run: true
-
       - id: gitleaks-staged
         name: gitleaks (staged changes)
         entry: gitleaks git --staged --no-banner
@@ -111,8 +99,24 @@ repos:
         always_run: true
         stages: [pre-push]
 
-  # Last, so it judges what the formatters above left behind.
+  # After the formatters, so it judges what they left behind.
   - repo: https://github.com/editorconfig-checker/editorconfig-checker.python
     rev: 3.11.1
     hooks:
       - id: editorconfig-checker
+
+  # Last, so a cheap failure above never waits for the suites.
+  - repo: local
+    hooks:
+      - id: unittest
+        name: python unittest suite
+        entry: shared/skills/count-tokens/scripts/run_tests.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: script-tests
+        name: repository script tests
+        entry: scripts/run_tests.sh
+        language: system
+        pass_filenames: false
+        always_run: true
