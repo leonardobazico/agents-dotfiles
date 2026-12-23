@@ -22,6 +22,16 @@
     },
     {
       "action": "shell",
+      "resource": "bd dolt push *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "bd sync *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
       "resource": "aws *",
       "effect": "deny"
     },

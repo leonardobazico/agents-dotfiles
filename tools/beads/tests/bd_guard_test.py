@@ -1,12 +1,12 @@
 import json
 import os
-import pathlib
 import subprocess
 import sys
 import unittest
 
-REPO = pathlib.Path(__file__).resolve().parents[3]
-BD_GUARD = REPO / "tools/beads/bin/bd-guard"
+from beads_test_support import BEADS_BIN, REPO
+
+BD_GUARD = BEADS_BIN / "bd-guard"
 GUARD_COMMAND = "command -v bd-guard >/dev/null || exit 0; bd-guard"
 FAKE_AWS_KEY = "AKIA" + "Q" * 16
 

@@ -26,6 +26,8 @@ class OpenCodeConfigTests(unittest.TestCase):
                 ("skill", "*", "ask"),
                 ("shell", "git commit *", "ask"),
                 ("shell", "git push *", "deny"),
+                ("shell", "bd dolt push *", "deny"),
+                ("shell", "bd sync *", "deny"),
                 ("shell", "aws *", "deny"),
                 ("external_directory", "*", "ask"),
             },

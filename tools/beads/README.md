@@ -114,6 +114,16 @@ in the main checkout covers every linked worktree (checked on Claude Code 2.1.35
 the subcommand (`bd --db <path> create ...`), quoted subcommands (`bd "remember" ...`), and a write split with a
 backslash-newline line continuation. `make beads-push` (export, gitleaks, and a home-path scan) is the backstop.
 
+### Direct pushes
+
+`bd-guard` blocks `bd dolt push`, `bd sync` and `bd federation sync` in Claude Code and Codex, in every repo, because
+they push without the scans in `make beads-push`. In a shared-store repo the user runs the push. It does not cover a
+push inside a script file, a shell variable, `eval`, text piped to a shell, or a command substitution within double
+quotes or a heredoc.
+
+OpenCode denies only the plain `bd dolt push` and `bd sync` in `harnesses/opencode/opencode.json`; a leading assignment,
+launcher, path or global flag gets past it. Antigravity blocks none of them.
+
 ### Issue ids in stealth repos
 
 In a repo whose `.beads/` git ignores, `bd-guard` also blocks a real beads issue id in text teammates can see. It checks

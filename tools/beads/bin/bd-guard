@@ -8,6 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from direct_push import contains_direct_push
+
 WRITE_COMMAND = re.compile(
     r"(^|[\s;&|(`\"'/])bd(\s+-\S+)*\s+(create|update|remember|comment|close)\b"
 )
@@ -28,6 +32,10 @@ BLOCK_MESSAGE = (
 ISSUE_ID_MESSAGE = (
     "bd-guard: blocked beads issue id {} in text teammates can see. "
     "Remove the id from the message, or run unrelated commands separately."
+)
+PUSH_MESSAGE = (
+    "bd-guard: blocked a direct beads push, which skips the secret and home-path "
+    "scans. Use the repo's scanning push command, or ask the user to push."
 )
 BLOCKED_EXIT_CODE = 2
 
@@ -190,6 +198,8 @@ def main() -> int:
     command, cwd = read_payload()
     if contains_blocked_write(command):
         return block(BLOCK_MESSAGE)
+    if contains_direct_push(command):
+        return block(PUSH_MESSAGE)
     issue_id = find_published_issue_id(command, cwd)
     if issue_id:
         return block(ISSUE_ID_MESSAGE.format(issue_id))
