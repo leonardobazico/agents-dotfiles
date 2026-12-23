@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+LOCAL_SETTINGS = ".claude/settings.local.json"
+DATABASE = ".beads/embeddeddolt"
+ADOPT = "adopt"
+SHARED = "shared"
+STEALTH = "stealth"
+INIT_FLAGS = {
+    STEALTH: ["--stealth", "--skip-hooks", "--skip-agents"],
+    SHARED: ["--skip-hooks", "--skip-agents"],
+}
+
+BOOTSTRAP_REFUSALS = {
+    "init": (
+        "this repo's issues were never pushed; "
+        "run `bd dolt push` from a checkout that has them, then retry"
+    ),
+    None: (
+        "bd cannot tell where this repo's issues are; "
+        "run `bd bootstrap --dry-run` to see why"
+    ),
+}
+
+
+def capture(command: list[str], cwd: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        command, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True
+    )
+
+
+def run_bd(arguments: list[str], root: Path) -> int:
+    command = ["bd", *arguments]
+    return subprocess.run(command, cwd=root, stdin=subprocess.DEVNULL).returncode
+
+
+def repo_root(cwd: Path) -> Path | None:
+    result = capture(["git", "rev-parse", "--show-toplevel"], cwd)
+    return Path(result.stdout.rstrip("\n")) if result.returncode == 0 else None
+
+
+def is_linked_worktree(root: Path) -> bool:
+    command = ["git", "rev-parse", "--path-format=absolute", "--git-dir"]
+    git_dir, common_dir = capture(
+        [*command, "--git-common-dir"], root
+    ).stdout.splitlines()
+    return git_dir != common_dir
+
+
+def is_tracked(root: Path, path: str) -> bool:
+    command = ["git", "ls-files", "--error-unmatch", path]
+    return capture(command, root).returncode == 0
+
+
+def is_ignored(root: Path, path: str) -> bool:
+    return capture(["git", "check-ignore", "-q", path], root).returncode == 0
+
+
+def read_bd_field(arguments: list[str], field: str, root: Path) -> str | None:
+    try:
+        return json.loads(capture(["bd", *arguments, "--json"], root).stdout)[field]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def is_store_usable(root: Path) -> bool:
+    return bool(read_bd_field(["config", "get", "issue_prefix"], "value", root))
+
+
+@contextmanager
+def empty_database_set_aside(root: Path) -> Iterator[None]:
+    # bd prime creates an empty database in a fresh clone, and bootstrap then skips it.
+    database = root / DATABASE
+    if not database.exists():
+        yield
+        return
+    aside = Path(tempfile.mkdtemp(prefix="beads-init-")) / database.name
+    shutil.move(database, aside)
+    try:
+        yield
+    finally:
+        if database.exists():
+            print(f"beads-init: moved an empty database to {aside}", file=sys.stderr)
+        else:
+            shutil.move(aside, database)
+            aside.parent.rmdir()
+
+
+def read_local_settings(root: Path) -> dict | None:
+    path = root / LOCAL_SETTINGS
+    if not path.exists():
+        return {}
+    try:
+        settings = json.loads(path.read_text())
+    except ValueError:
+        return None
+    return settings if isinstance(settings, dict) else None
+
+
+def settings_refusal(root: Path) -> str | None:
+    if is_tracked(root, LOCAL_SETTINGS):
+        return (
+            f"{LOCAL_SETTINGS} is tracked, so teammates would get this setting; "
+            f"run `git rm --cached {LOCAL_SETTINGS}` and commit first"
+        )
+    if read_local_settings(root) is None:
+        return f"{LOCAL_SETTINGS} is not a JSON object; fix it first"
+    return None
+
+
+def adopt_refusal(root: Path) -> str | None:
+    if not os.path.lexists(root / ".beads"):
+        return "this repo has no .beads/; pick --stealth or --shared to create one"
+    if is_store_usable(root):
+        return None
+    with empty_database_set_aside(root):
+        action = read_bd_field(["bootstrap", "--dry-run"], "action", root)
+    return BOOTSTRAP_REFUSALS.get(action)
+
+
+def create_refusal(tier: str, root: Path) -> str | None:
+    if os.path.lexists(root / ".beads"):
+        return "this repo already has .beads/; use --adopt"
+    if tier == SHARED and capture(["git", "status", "--porcelain"], root).stdout:
+        return "--shared commits files, so it needs a clean working tree"
+    return None
+
+
+def refusal_reason(tier: str, root: Path) -> str | None:
+    if is_linked_worktree(root):
+        return "this is a linked worktree; run it in the main checkout"
+    reason = settings_refusal(root)
+    if reason:
+        return reason
+    return adopt_refusal(root) if tier == ADOPT else create_refusal(tier, root)
+
+
+def exclude_file(root: Path) -> Path:
+    command = ["git", "rev-parse", "--git-path", "info/exclude"]
+    return root / capture(command, root).stdout.rstrip("\n")
+
+
+def read_if_present(path: Path) -> bytes | None:
+    return path.read_bytes() if path.exists() else None
+
+
+def put_back(path: Path, original: bytes | None) -> None:
+    if original is None:
+        path.unlink(missing_ok=True)
+        return
+    path.write_bytes(original)
+
+
+def create_store(tier: str, root: Path, prefix: str | None) -> int:
+    prefix_flags = ["--prefix", prefix] if prefix else []
+    ignore_files = (root / ".gitignore", exclude_file(root))
+    originals = {path: read_if_present(path) for path in ignore_files}
+    exit_code = run_bd(["init", *INIT_FLAGS[tier], *prefix_flags], root)
+    if exit_code != 0:
+        shutil.rmtree(root / ".beads", ignore_errors=True)
+        (root / ".beads.gate.lock").unlink(missing_ok=True)
+        for path, original in originals.items():
+            put_back(path, original)
+    return exit_code
+
+
+def make_store_usable(root: Path) -> int:
+    if is_store_usable(root):
+        return 0
+    with empty_database_set_aside(root):
+        return run_bd(["bootstrap", "--yes"], root)
+
+
+def exclude_local_settings(root: Path) -> None:
+    if is_ignored(root, LOCAL_SETTINGS):
+        return
+    exclude = exclude_file(root)
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    existing = exclude.read_text() if exclude.exists() else ""
+    separator = "" if not existing or existing.endswith("\n") else "\n"
+    exclude.write_text(f"{existing}{separator}{LOCAL_SETTINGS}\n")
+
+
+def switch_native_memory_off(root: Path) -> None:
+    settings = {**(read_local_settings(root) or {}), "autoMemoryEnabled": False}
+    path = root / LOCAL_SETTINGS
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
+
+
+def refuse(reason: str) -> int:
+    print(f"beads-init: refused: {reason}", file=sys.stderr)
+    return 1
+
+
+def parse_arguments() -> tuple[str, str | None]:
+    parser = argparse.ArgumentParser(
+        prog="beads-init", description="Opt this repository into beads."
+    )
+    tiers = parser.add_mutually_exclusive_group(required=True)
+    for tier, summary in (
+        (STEALTH, "a private store that git ignores"),
+        (SHARED, "a store committed for the whole team"),
+        (ADOPT, "use the store this repo already has"),
+    ):
+        tiers.add_argument(
+            f"--{tier}", dest="tier", action="store_const", const=tier, help=summary
+        )
+    parser.add_argument("--prefix", help="issue prefix for a new store")
+    arguments = parser.parse_args()
+    if arguments.tier == ADOPT and arguments.prefix:
+        parser.error("--prefix only applies to a new store")
+    return arguments.tier, arguments.prefix
+
+
+def main() -> int:
+    tier, prefix = parse_arguments()
+    if shutil.which("bd") is None:
+        return refuse("bd is not installed")
+    root = repo_root(Path.cwd())
+    if root is None:
+        return refuse("run it inside a git repository")
+    reason = refusal_reason(tier, root)
+    if reason:
+        return refuse(reason)
+    exit_code = (
+        make_store_usable(root) if tier == ADOPT else create_store(tier, root, prefix)
+    )
+    if exit_code != 0:
+        return exit_code
+    exclude_local_settings(root)
+    switch_native_memory_off(root)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

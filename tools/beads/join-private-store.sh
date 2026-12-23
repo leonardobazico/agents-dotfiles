@@ -24,3 +24,4 @@ esac
 bd init --stealth --skip-hooks --skip-agents
 bd dolt remote add "$remote_name" "$remote_url"
 bd dolt pull --remote "$remote_name"
+"$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/bin/beads-init" --adopt

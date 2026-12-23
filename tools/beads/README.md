@@ -82,6 +82,31 @@ Without `--key` the key is generated from the content. `bd remember <existing-ke
 `<repo>/.beads`. From a sibling directory outside the repo, `bd memories` exits 1 with `Error: no beads database found`
 and `bd where` exits 1 with `No active beads workspace found.`. `bd -C <repo> memories` works from anywhere.
 
+## Opting a repo in
+
+A repo has no beads unless you opt it in. `beads-init` is the one supported way. Run it anywhere inside the repo's main
+checkout; it always acts on the repo root.
+
+| Command | Use it when | It changes |
+| -- | -- | -- |
+| (none) | The default. Agents use their native memory | Nothing |
+| `beads-init --stealth` | You want beads here, and teammates must not see it | Creates `.beads/`, which git ignores |
+| `beads-init --shared` | The whole team wants the store in git | Creates `.beads/` and lets bd commit it with `.gitignore`, as `bd init: initialize beads issue tracking` |
+| `beads-init --adopt` | The repo already has `.beads/`, or you cloned a shared one | Runs `bd bootstrap --yes` when the clone has no database yet |
+
+Every tier also sets `"autoMemoryEnabled": false` in the repo's `.claude/settings.local.json`, which turns Claude Code's
+native memory off for that repo alone, and adds the file to `.git/info/exclude` if git does not ignore it yet. One run
+in the main checkout covers every linked worktree (checked on Claude Code 2.1.352).
+
+- Issue ids start with the directory name. Pass `--prefix <name>` when that is not a valid prefix, for example when it
+  has a space.
+- `--shared` needs a clean working tree. It writes no `AGENTS.md`, `CLAUDE.md` or harness files; a teammate who wants
+  them runs `bd setup`.
+- Teammates get a shared store's issues only after `bd dolt push`. Until then `--adopt` refuses in their clone instead
+  of creating an empty store.
+- A refusal exits 1, names the fix, and changes nothing. A failed `bd init` removes what it created.
+- A bare repo that has only linked worktrees is not supported, because it has no main checkout.
+
 ## bd-guard limits
 
 `bd-guard` is best-effort on inline command text. It misses `--body-file` writes, global flags that take a value before
@@ -103,6 +128,7 @@ Owned by `tools/beads`:
 | File | Stowed to |
 | -- | -- |
 | `antigravity/hooks.json` | `~/.gemini/config/hooks.json` |
+| `bin/beads-init` | `~/.local/bin/beads-init` |
 | `bin/bd-guard` | `~/.local/bin/bd-guard` |
 | `bin/beads-antigravity-prime` | `~/.local/bin/beads-antigravity-prime` |
 
@@ -161,8 +187,8 @@ no branch.
 
 Second machine: run `make beads-join` after `make setup-beads`. It asks for the private remote's git URL (or reads
 `BEADS_PRIVATE_REMOTE`), so the address stays out of this public repo, then runs
-`bd init --stealth --skip-hooks --skip-agents`, adds the remote as `private`, and pulls. It refuses when `.beads/`
-already exists.
+`bd init --stealth --skip-hooks --skip-agents`, adds the remote as `private`, pulls, and ends with `beads-init --adopt`.
+It refuses when `.beads/` already exists.
 
 A machine that ran `setup-rtk` before the rtk Codex hooks moved to `harnesses/codex` needs the fix in
 `tools/rtk/README.md` under "Upgrading a machine linked before the move".

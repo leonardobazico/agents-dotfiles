@@ -17,21 +17,33 @@ run_join() {
   case_dir="$test_root/$case_name"
   bin="$case_dir/bin"
   mkdir -p "$bin" "$case_dir/repo"
-  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/bd.log"\n' "$case_dir" >"$bin/bd"
+  git init -q "$case_dir/repo"
+  cat >"$bin/bd" <<SH
+#!/bin/sh
+printf '%s\n' "\$*" >> "$case_dir/bd.log"
+[ "\$1" = init ] && mkdir -p .beads
+[ "\$1" = config ] && echo '{"value": "stub"}'
+exit 0
+SH
   chmod +x "$bin/bd"
   (cd "$case_dir/repo" && env PATH="$bin:$PATH" "$@" "$script" <<<"$answer") >"$case_dir/out" 2>&1
 }
 
 bd_log() { cat "$case_dir/bd.log" 2>/dev/null; }
 
-if run_join from-env "" BEADS_PRIVATE_REMOTE="$remote_url" && [ "$(bd_log)" = "$joined_log" ]; then
+joined_with_native_memory_off() {
+  [ "$(bd_log | head -3)" = "$joined_log" ] &&
+    grep -q '"autoMemoryEnabled": false' "$case_dir/repo/.claude/settings.local.json"
+}
+
+if run_join from-env "" BEADS_PRIVATE_REMOTE="$remote_url" && joined_with_native_memory_off; then
   pass "joins with the remote from BEADS_PRIVATE_REMOTE"
 else
   fail "joins with the remote from BEADS_PRIVATE_REMOTE"
   cat "$case_dir/out" >&2
 fi
 
-if run_join prompted "$remote_url" BEADS_PRIVATE_REMOTE= && [ "$(bd_log)" = "$joined_log" ] &&
+if run_join prompted "$remote_url" BEADS_PRIVATE_REMOTE= && joined_with_native_memory_off &&
   grep -q 'Private beads remote' "$case_dir/out"; then
   pass "asks for the remote when BEADS_PRIVATE_REMOTE is unset"
 else
