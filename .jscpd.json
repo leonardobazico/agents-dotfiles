@@ -3,8 +3,11 @@
     "."
   ],
   "format": [
-    "python",
-    "bash"
+    "bash",
+    "css",
+    "javascript",
+    "markup",
+    "python"
   ],
   "ignore": [
     "**/.git/**",
