@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import json
 import subprocess
+from pathlib import Path
+
+BEADS_PRIME = Path(__file__).resolve().with_name("beads-prime")
 
 
 def prime_context() -> str:
     try:
         result = subprocess.run(
-            ["bd", "prime", "--hook-json"],
+            [str(BEADS_PRIME), "prime", "--hook-json"],
             capture_output=True,
             text=True,
         )

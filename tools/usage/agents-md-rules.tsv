@@ -96,9 +96,3 @@ superpowers-overrides-5	Detail: `superpowers-overrides.md`, beside this file.	pr
 file-maintenance-1	**Continuous updates.**	prose-only	no
 file-maintenance-2	**Token cap.**	prose-only	no
 file-maintenance-3	**Anti-pattern log.**	prose-only	no
-beads-1	run `bd prime` before planning	prose-only	no
-beads-2	track multi-step work with `bd ready`	prose-only	no
-beads-3	Store durable project facts with `bd remember`.	prose-only	no
-beads-4	Beads never overrides this file or a repository `AGENTS.md`.	prose-only	no
-beads-5	To remember something in a repository without `.beads/`	prose-only	no
-beads-6	Never write secrets, tokens, env values	prose-only	no

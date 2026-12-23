@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+RULES = Path(__file__).resolve().parents[1] / "beads-rules.md"
+
+
+def put_rules_first(envelope: dict, rules: str) -> dict:
+    output = envelope["hookSpecificOutput"]
+    context = f"{rules}\n\n{output['additionalContext']}"
+    return {**envelope, "hookSpecificOutput": {**output, "additionalContext": context}}
+
+
+def run_bd(arguments: list) -> dict:
+    result = subprocess.run(["bd", *arguments], stdout=subprocess.PIPE, text=True)
+    return json.loads(result.stdout)
+
+
+def main() -> None:
+    try:
+        envelope = run_bd(sys.argv[1:])
+        if envelope["hookSpecificOutput"]["additionalContext"].strip():
+            print(json.dumps(put_rules_first(envelope, RULES.read_text().strip())))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return
+
+
+if __name__ == "__main__":
+    main()

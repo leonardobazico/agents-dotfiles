@@ -12,8 +12,8 @@ Probed on 2026-12-13 with `bd version 1.3.4 (Homebrew)`. Every probe ran with `H
 | `bd prime --hook-json` | `$HOME` and a git repo without `.beads/` | 0 | `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":""}}` |
 | `echo '{}' \| bd codex-hook SessionStart` | `$HOME` and a git repo without `.beads/` | 0 | nothing (0 bytes stdout and stderr) |
 
-Verdict: no wrapper. Outside a beads project `bd prime --hook-json` exits 0 with an empty-context SessionStart envelope,
-which adds no context. Hook contract tests assert exit 0 and no non-empty `additionalContext`.
+Outside a beads project `bd prime --hook-json` exits 0 with an empty-context SessionStart envelope, which adds no
+context. Hook contract tests assert exit 0 and no non-empty `additionalContext`.
 
 ### (b) `bd setup codex` and `bd setup gemini`
 
@@ -55,8 +55,8 @@ which adds no context. Hook contract tests assert exit 0 and no non-empty `addit
 Antigravity hook protocol (https://antigravity.google/docs/hooks.md): global file `~/.gemini/config/hooks.json`, shape
 `{"<name>": {"SessionStart": [{"type": "command", "command": ...}]}}`, matcher ignored. SessionStart stdout is
 `{"injectSteps":[{"systemMessage":{"systemMessage":"..."}}]}`, not the Claude `hookSpecificOutput` envelope, so
-`tools/beads/bin/beads-antigravity-prime` converts `bd prime --hook-json` output. The Gemini CLI shape above does not
-apply to Antigravity.
+`tools/beads/bin/beads-antigravity-prime` converts the output of `beads-prime prime --hook-json`. The Gemini CLI shape
+above does not apply to Antigravity.
 
 `bd setup --help` lists `--global` for claude, codex, cursor, and mux only; gemini takes `--project`.
 
@@ -131,6 +131,8 @@ Owned by `tools/beads`:
 | `bin/beads-init` | `~/.local/bin/beads-init` |
 | `bin/bd-guard` | `~/.local/bin/bd-guard` |
 | `bin/beads-antigravity-prime` | `~/.local/bin/beads-antigravity-prime` |
+| `bin/beads-prime` | `~/.local/bin/beads-prime` |
+| `beads-rules.md` | Not stowed; `beads-prime` reads it here |
 
 `tools/beads` owns the whole `~/.gemini/config/hooks.json`. Existing global Antigravity hooks are moved to
 `hooks.json.bak` by `setup-beads` and restored by `teardown-beads`.
@@ -140,10 +142,15 @@ Named here, owned elsewhere:
 - `SessionStart` and `PreToolUse` guard entries in `harnesses/claude/settings.json`.
 - `SessionStart` and guard entries in `harnesses/codex/hooks.json` (moved there from `tools/rtk`).
 - `opencode-beads@0.9.0` in `harnesses/opencode/opencode.json` and `plugins/manifest.tsv`.
-- The `## Beads` section in `shared/agents-md/AGENTS.md`, the guaranteed path when a hook is silent.
 
-There is no session-start wrapper: outside a beads project the hooks already add no context (see Verified behavior).
-Antigravity needs `beads-antigravity-prime` because its hook protocol is `injectSteps`, not the Claude envelope.
+The session hooks call bd through `beads-prime`, which puts `beads-rules.md` before bd's text. The rules live there and
+not in the global `AGENTS.md`, so only repos with beads get them. They come first because Claude Code replaces hook
+context over 10,000 characters with a preview of the first 2,000, and about 30 memories reach that. Outside a beads
+repo, or without `bd`, `beads-prime` prints nothing. Codex runs it on `SessionStart` and on `UserPromptSubmit`, where bd
+restores its context after a compaction. Antigravity goes through `beads-antigravity-prime`, because its hook protocol
+is `injectSteps`, not the Claude envelope.
+
+Known limit: OpenCode loads bd's text through `opencode-beads`, without `beads-rules.md`.
 
 ## Why no `bd setup --global`
 
@@ -153,7 +160,9 @@ hooks are declared in the harness config files instead.
 
 ## Setup and manual steps
 
-`make setup-beads` installs or upgrades `bd` and links the tool packages. Then, per harness:
+`make setup-beads` installs or upgrades `bd` and links the tool packages. A machine that pulls a change to the hook
+commands gets no beads context until it reruns `make setup-beads`, because the hooks call `beads-prime`, which must be
+linked first. Then, per harness:
 
 | Harness | Step |
 | -- | -- |
@@ -162,8 +171,8 @@ hooks are declared in the harness config files instead.
 | OpenCode | Restart so `opencode-beads` loads |
 
 A GUI-launched Antigravity may lack `~/.local/bin` or `/opt/homebrew/bin` on `PATH`. Then its hook is silent. Check with
-`command -v bd beads-antigravity-prime` in the environment the app was launched from, or run
-`bd prime --hook-json | beads-antigravity-prime` in a project with `.beads/`; empty output means the hook cannot work.
+`command -v bd beads-antigravity-prime` in the environment the app was launched from, or run `beads-antigravity-prime`
+in a project with `.beads/`; empty output means the hook cannot work.
 
 ## Private store for this repo
 

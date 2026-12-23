@@ -47,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v bd >/dev/null || exit 0; bd codex-hook SessionStart",
+            "command": "command -v beads-prime >/dev/null || exit 0; beads-prime codex-hook SessionStart",
             "statusMessage": "Loading Beads context"
           }
         ]
@@ -68,7 +68,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v bd >/dev/null || exit 0; bd codex-hook UserPromptSubmit",
+            "command": "command -v beads-prime >/dev/null || exit 0; beads-prime codex-hook UserPromptSubmit",
             "statusMessage": "Refreshing Beads context"
           }
         ]

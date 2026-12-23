@@ -27,7 +27,7 @@
           },
           {
             "type": "command",
-            "command": "command -v bd >/dev/null || exit 0; bd prime --hook-json 2>/dev/null || true",
+            "command": "command -v beads-prime >/dev/null || exit 0; beads-prime prime --hook-json",
             "shell": "bash",
             "async": false
           }
