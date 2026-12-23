@@ -12,7 +12,7 @@
           {
             "type": "command",
             "command": "command -v bd-guard >/dev/null || exit 0; bd-guard",
-            "statusMessage": "Checking beads writes for secrets and home paths"
+            "statusMessage": "Checking beads writes and message text"
           }
         ]
       }

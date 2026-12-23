@@ -113,6 +113,24 @@ in the main checkout covers every linked worktree (checked on Claude Code 2.1.35
 the subcommand (`bd --db <path> create ...`), and quoted subcommands (`bd "remember" ...`). `make beads-push` (export,
 gitleaks, and a home-path scan) is the backstop.
 
+### Issue ids in stealth repos
+
+In a repo whose `.beads/` git ignores, `bd-guard` also blocks a real beads issue id in text teammates can see. It checks
+`git commit|tag|merge` and `gh pr|issue|release create|edit|comment|review|merge|close`, in every repo the command
+targets: the hook's directory, each `cd` or `pushd`, and `git -C`. It asks `bd show` whether the id exists, so with the
+prefix `api` a word like `api-client` passes. The word "beads", ids inside `bd` commands, shared repos and repos without
+beads all pass.
+
+It does not cover:
+
+- OpenCode, Antigravity, GitHub MCP tools and `gh api`
+- `git commit -F`, `gh --body-file`, and messages written in an editor
+- a directory held in a shell variable
+- an id inside a quoted `bd` command
+- branch names
+
+A `commit-msg` git hook would cover more, but it would clash with the hooks of the team's own repo.
+
 ## beads-push
 
 `make beads-push` is the only sanctioned way to sync the private beads store. It exports every record with

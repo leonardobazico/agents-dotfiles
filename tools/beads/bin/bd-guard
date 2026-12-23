@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
 import json
 import re
+import shlex
+import subprocess
 import sys
+from pathlib import Path
 
 WRITE_COMMAND = re.compile(
     r"(^|[\s;&|(`\"'/])bd(\s+-\S+)*\s+(create|update|remember|comment|close)\b"
@@ -20,7 +25,23 @@ BLOCK_MESSAGE = (
     "bd-guard: blocked a beads write containing a home path or secret. "
     "Use repo-relative paths and name secrets by reference."
 )
+ISSUE_ID_MESSAGE = (
+    "bd-guard: blocked beads issue id {} in text teammates can see. "
+    "Remove the id from the message, or run unrelated commands separately."
+)
 BLOCKED_EXIT_CODE = 2
+
+SHELL_WORD = r"""(?:\\.|"[^"]*"|'[^']*'|[^\s;&|()"'\\])+"""
+PUBLISHING_COMMAND = re.compile(
+    rf"\bgit\s+(-\S+\s+((?!-){SHELL_WORD}\s+)?)*(commit|tag|merge)\b"
+    r"|\bgh\s+(pr|issue|release)\s+(create|edit|comment|review|merge|close)\b"
+)
+QUOTED = r""""(?:\\.|[^"\\])*"|'[^']*'"""
+QUOTED_OR_BD_INVOCATION = re.compile(
+    rf"(?P<quoted>{QUOTED})"
+    rf"|(^|[;&|(\n])\s*(\w+=\S*\s+)*([^\s\"']*/)?bd\s({QUOTED}|[^;&|\n\"'])*"
+)
+DIRECTORY_CHANGE = re.compile(rf"(?:\b(cd|pushd)|\s-C)\s+({SHELL_WORD})")
 
 
 def open_quote_at(command: str, position: int) -> str | None:
@@ -69,19 +90,110 @@ def contains_blocked_write(command: str) -> bool:
     return any(is_blocked_segment(segment) for segment in write_segments(command))
 
 
-def read_command() -> str:
+def capture(command: list[str]) -> str:
     try:
-        return json.load(sys.stdin)["tool_input"]["command"]
-    except (ValueError, KeyError, TypeError):
+        return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+    except (OSError, ValueError):
         return ""
 
 
-def main() -> int:
-    command = read_command()
-    if not isinstance(command, str) or not contains_blocked_write(command):
-        return 0
-    print(BLOCK_MESSAGE, file=sys.stderr)
+def target_directory(word: str, base: Path) -> Path | None:
+    try:
+        directory = base / Path("".join(shlex.split(word))).expanduser()
+        return directory if directory.is_dir() else None
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
+def targeted_directories(command: str, cwd: Path) -> list[Path]:
+    current = cwd
+    directories = [cwd]
+    for changes_directory, word in DIRECTORY_CHANGE.findall(command):
+        directory = target_directory(word, current)
+        if directory is None:
+            continue
+        directories.append(directory)
+        if changes_directory:
+            current = directory
+    return list(dict.fromkeys(directories))
+
+
+def has_stealth_store(directory: Path) -> bool:
+    root = capture(["git", "-C", str(directory), "rev-parse", "--show-toplevel"])
+    if not root:
+        return False
+    ignored = ["check-ignore", "--no-index", ".beads/config.yaml"]
+    return capture(["git", "-C", root, *ignored]) != ""
+
+
+def read_bd_json(directory: Path, *arguments: str):
+    try:
+        return json.loads(capture(["bd", "-C", str(directory), *arguments, "--json"]))
+    except ValueError:
+        return None
+
+
+def is_issue(directory: Path, candidate: str) -> bool:
+    shown = read_bd_json(directory, "show", candidate)
+    # bd show also accepts partial ids, so the returned id must match.
+    return isinstance(shown, list) and any(
+        issue.get("id") == candidate for issue in shown
+    )
+
+
+def find_issue_id(text: str, directory: Path) -> str | None:
+    config = read_bd_json(directory, "config", "get", "issue_prefix") or {}
+    prefix = config.get("value")
+    if not prefix:
+        return None
+    issue_id = rf"(?<![\w-]){re.escape(prefix)}-(?:wisp-)?[a-z0-9]+(?:\.[0-9]+)*"
+    candidates = dict.fromkeys(re.findall(issue_id, text))
+    return next((found for found in candidates if is_issue(directory, found)), None)
+
+
+def drop_bd_invocations(command: str) -> str:
+    before_heredoc, marker, rest = command.partition("<<")
+    kept = QUOTED_OR_BD_INVOCATION.sub(
+        lambda match: match["quoted"] or " ", before_heredoc
+    )
+    return kept + marker + rest
+
+
+def find_published_issue_id(command: str, cwd: Path) -> str | None:
+    joined = command.replace("\\\n", " ")
+    if not PUBLISHING_COMMAND.search(joined):
+        return None
+    text = drop_bd_invocations(FILE_ARGUMENT.sub("", joined))
+    for directory in targeted_directories(joined, cwd):
+        issue_id = has_stealth_store(directory) and find_issue_id(text, directory)
+        if issue_id:
+            return issue_id
+    return None
+
+
+def read_payload() -> tuple[str, Path]:
+    try:
+        payload = json.load(sys.stdin)
+        command = payload["tool_input"]["command"]
+        cwd = Path(payload.get("cwd") or Path.cwd())
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return "", Path()
+    return (command if isinstance(command, str) else ""), cwd
+
+
+def block(message: str) -> int:
+    print(message, file=sys.stderr)
     return BLOCKED_EXIT_CODE
+
+
+def main() -> int:
+    command, cwd = read_payload()
+    if contains_blocked_write(command):
+        return block(BLOCK_MESSAGE)
+    issue_id = find_published_issue_id(command, cwd)
+    if issue_id:
+        return block(ISSUE_ID_MESSAGE.format(issue_id))
+    return 0
 
 
 if __name__ == "__main__":
