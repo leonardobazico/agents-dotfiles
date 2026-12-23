@@ -10,6 +10,7 @@ BEADS_BIN = REPO / "tools/beads/bin"
 REAL_BD = shutil.which("bd")
 STEALTH_INIT = ["bd", "init", "--stealth", "--skip-hooks", "--skip-agents"]
 SHARED_INIT = ["bd", "init", "--skip-hooks", "--skip-agents"]
+os.environ["BD_DISABLE_METRICS"] = "1"
 GIT_CONFIG = """\
 [user]
 \tname = Test User

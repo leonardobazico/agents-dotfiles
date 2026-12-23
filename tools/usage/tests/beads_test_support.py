@@ -27,6 +27,7 @@ class RealBeadsTestCase(unittest.TestCase):
         for name in [name for name in os.environ if name.startswith("BEADS_")]:
             del os.environ[name]
         os.environ["HOME"] = str(home)
+        os.environ["BD_DISABLE_METRICS"] = "1"
 
     def bd(self, *arguments: str) -> str:
         result = subprocess.run(

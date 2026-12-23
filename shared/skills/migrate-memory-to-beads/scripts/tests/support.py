@@ -10,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sources.claude import encode_directory_name  # noqa: E402
 
+os.environ["BD_DISABLE_METRICS"] = "1"
+
 
 def claude_project_name(path: Path) -> str:
     return encode_directory_name(str(path))
